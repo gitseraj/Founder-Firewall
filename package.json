@@ -1,0 +1,29 @@
+{
+  "name": "founder-firewall",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Evidence-first founder interruption triage with mandatory human approval",
+  "workspaces": [
+    "apps/api",
+    "apps/web"
+  ],
+  "scripts": {
+    "dev": "concurrently -k -n API,WEB -c yellow,cyan \"npm run dev -w apps/api\" \"npm run dev -w apps/web\"",
+    "build": "npm run build -w apps/api && npm run build -w apps/web",
+    "test": "npm run test -w apps/api",
+    "test:logic": "node --test apps/api/src/__tests__/*.test.cjs",
+    "check": "npm run test && npm run build",
+    "db:init": "npm run db:init -w apps/api",
+    "db:seed": "npm run db:seed -w apps/api",
+    "start": "npm run start -w apps/api",
+    "smoke": "node scripts/smoke-e2e.cjs"
+  },
+  "devDependencies": {
+    "concurrently": "^9.2.1",
+    "typescript": "^5.8.3"
+  },
+  "engines": {
+    "node": ">=20.0.0"
+  },
+  "license": "MIT"
+}

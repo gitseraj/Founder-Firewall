@@ -1,0 +1,19 @@
+services:
+  db:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: founder_firewall
+      POSTGRES_USER: firewall
+      POSTGRES_PASSWORD: firewall_local_only
+    ports:
+      - "127.0.0.1:5432:5432"
+    volumes:
+      - firewall_pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U firewall -d founder_firewall"]
+      interval: 3s
+      timeout: 3s
+      retries: 12
+volumes:
+  firewall_pgdata:

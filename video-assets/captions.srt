@@ -1,0 +1,63 @@
+﻿1
+00:00:00,000 --> 00:00:05,000
+Every founder has a queue competing for attention.
+
+2
+00:00:05,000 --> 00:00:11,000
+Routine policy questions can be prepared from company knowledge.
+
+3
+00:00:11,000 --> 00:00:16,000
+High-risk decisions still need a person with authority.
+
+4
+00:00:16,000 --> 00:00:22,000
+Founder Firewall brings requests into one workspace.
+
+5
+00:00:22,000 --> 00:00:28,000
+See what is waiting, resolved, and supported by company knowledge.
+
+6
+00:00:28,000 --> 00:00:34,000
+Focus time reclaimed is modeled from demo data, not measured.
+
+7
+00:00:34,000 --> 00:00:39,500
+Here is a synthetic Northstar Labs request: a 22% discount.
+
+8
+00:00:39,500 --> 00:00:45,000
+The question, suggested response, and evidence stay together.
+
+9
+00:00:45,000 --> 00:00:51,000
+The policy requires founder approval above 10%, so this case is escalated.
+
+10
+00:00:51,000 --> 00:00:56,500
+Open the exact policy passage and consider the counterargument.
+
+11
+00:00:56,500 --> 00:01:02,000
+Challenge the analysis if something important is missing.
+
+12
+00:01:02,000 --> 00:01:08,000
+At the checkpoint, the agent prepares evidence and a draft.
+
+13
+00:01:08,000 --> 00:01:14,500
+A human decides: approve, edit, reject, ask for details, or escalate.
+
+14
+00:01:14,500 --> 00:01:20,000
+A reason is recorded. No external action runs automatically.
+
+15
+00:01:20,000 --> 00:01:25,000
+Less sorting. Clearer evidence for important decisions.
+
+16
+00:01:25,000 --> 00:01:30,000
+Accountability stays with the person making the call.

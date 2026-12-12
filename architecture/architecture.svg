@@ -1,0 +1,59 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1120" height="680" viewBox="0 0 1120 680" role="img" aria-labelledby="title desc">
+<title id="title">Founder Firewall system architecture</title>
+<desc id="desc">Employee question flows through Express authentication, deterministic risk guard, Postgres knowledge retrieval, optional free-tier Gemini or non-AI fallback, citation verifier, then an approval gate before a reply appears to employees.</desc>
+<defs><marker id="arrow" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0 0L8 4L0 8Z" fill="#90a2be"/></marker><filter id="shadow"><feDropShadow dx="0" dy="5" stdDeviation="9" flood-color="#182747" flood-opacity=".07"/></filter></defs>
+<rect width="1120" height="680" rx="24" fill="#f7f9fd"/>
+<text x="45" y="51" font-family="Arial,sans-serif" font-size="25" font-weight="700" fill="#202d49">Founder Firewall</text>
+<text x="45" y="75" font-family="Arial,sans-serif" font-size="13" fill="#7888a3">Evidence-first interruption triage · React + Express + PostgreSQL · optional free-tier Gemini</text>
+<rect x="38" y="104" width="1044" height="504" rx="18" fill="#fff" stroke="#e1e8f1"/>
+<!-- Boxes main row -->
+<rect x="57" y="145" width="174" height="93" rx="12" fill="#ebf0ff" stroke="#c5d1f2"/>
+<text x="144" y="173" font-family="Arial" font-size="15" font-weight="700" text-anchor="middle" fill="#304e96">Employee portal</text>
+<text x="144" y="193" font-family="Arial" font-size="12" text-anchor="middle" fill="#6880b6">React · Vite</text>
+<text x="144" y="211" font-family="Arial" font-size="11" text-anchor="middle" fill="#8297bd">Question submission</text>
+<rect x="290" y="145" width="174" height="93" rx="12" fill="#ebf0ff" stroke="#c5d1f2"/>
+<text x="377" y="173" font-family="Arial" font-size="15" font-weight="700" text-anchor="middle" fill="#304e96">Express API</text>
+<text x="377" y="193" font-family="Arial" font-size="12" text-anchor="middle" fill="#6880b6">JWT · Zod · roles</text>
+<text x="377" y="211" font-family="Arial" font-size="11" text-anchor="middle" fill="#8297bd">Persist + audit</text>
+<rect x="524" y="145" width="174" height="93" rx="12" fill="#ebf0ff" stroke="#c5d1f2"/>
+<text x="611" y="173" font-family="Arial" font-size="15" font-weight="700" text-anchor="middle" fill="#304e96">Risk guard</text>
+<text x="611" y="193" font-family="Arial" font-size="12" text-anchor="middle" fill="#6880b6">Deterministic</text>
+<text x="611" y="211" font-family="Arial" font-size="11" text-anchor="middle" fill="#8297bd">Can't be downgraded</text>
+<rect x="757" y="145" width="298" height="93" rx="12" fill="#ebf0ff" stroke="#c5d1f2"/>
+<text x="906" y="173" font-family="Arial" font-size="15" font-weight="700" text-anchor="middle" fill="#304e96">Retrieve company evidence</text>
+<text x="906" y="193" font-family="Arial" font-size="12" text-anchor="middle" fill="#6880b6">PostgreSQL FTS + lexical re-ranking</text>
+<text x="906" y="211" font-family="Arial" font-size="11" text-anchor="middle" fill="#8297bd">Organization-scoped indexed passages</text>
+<path d="M232 191H285 M465 191H519 M699 191H752" stroke="#90a2be" stroke-width="2.2" fill="none" marker-end="url(#arrow)"/>
+<!-- middle paths -->
+<path d="M906 238V277H783V298" stroke="#90a2be" stroke-width="2.2" fill="none" marker-end="url(#arrow)"/>
+<path d="M906 277H1022V298" stroke="#90a2be" stroke-width="2.2" fill="none" marker-end="url(#arrow)"/>
+<text x="733" y="283" font-size="10" font-family="Arial" fill="#7388a9">KEY PRESENT</text>
+<text x="971" y="283" font-size="10" font-family="Arial" fill="#7388a9">NO KEY / ERROR</text>
+<rect x="679" y="298" width="213" height="85" rx="12" fill="#fff3e6" stroke="#e9c89e"/>
+<text x="785" y="327" font-family="Arial" font-size="14" font-weight="700" text-anchor="middle" fill="#94672d">Gemini free tier</text>
+<text x="785" y="347" font-family="Arial" font-size="11" text-anchor="middle" fill="#ae8955">JSON draft + challenge</text>
+<text x="785" y="364" font-family="Arial" font-size="11" text-anchor="middle" fill="#ae8955">Real model call, logged</text>
+<rect x="917" y="298" width="142" height="85" rx="12" fill="#fff3e6" stroke="#e9c89e"/>
+<text x="988" y="327" font-family="Arial" font-size="13" font-weight="700" text-anchor="middle" fill="#94672d">Offline demo</text>
+<text x="988" y="348" font-family="Arial" font-size="10" text-anchor="middle" fill="#ae8955">No model call</text>
+<text x="988" y="364" font-family="Arial" font-size="10" text-anchor="middle" fill="#ae8955">Clearly labeled</text>
+<path d="M785 384V415H610V431 M988 384V415H610" stroke="#90a2be" stroke-width="2.2" fill="none" marker-end="url(#arrow)"/>
+<rect x="463" y="433" width="294" height="82" rx="12" fill="#ebf0ff" stroke="#c5d1f2"/>
+<text x="610" y="460" font-family="Arial" font-size="14" font-weight="700" text-anchor="middle" fill="#304e96">Verify citations + routing</text>
+<text x="610" y="480" font-family="Arial" font-size="11" text-anchor="middle" fill="#6880b6">Source-ID validator · risk override</text>
+<text x="610" y="495" font-family="Arial" font-size="11" text-anchor="middle" fill="#6880b6">Low risk → team lead; others → founder</text>
+<path d="M463 475H414" stroke="#90a2be" stroke-width="2.2" fill="none" marker-end="url(#arrow)"/>
+<rect x="181" y="433" width="230" height="82" rx="12" fill="#e8f8ef" stroke="#b8e5ce"/>
+<text x="296" y="460" font-family="Arial" font-size="14" font-weight="700" text-anchor="middle" fill="#257252">Human approval gate</text>
+<text x="296" y="481" font-family="Arial" font-size="11" text-anchor="middle" fill="#458f6c">View sources · challenge · edit</text>
+<text x="296" y="496" font-family="Arial" font-size="11" text-anchor="middle" fill="#458f6c">Approve, reject or escalate</text>
+<path d="M296 433V400H144V384" stroke="#90a2be" stroke-width="2.2" fill="none" marker-end="url(#arrow)"/>
+<rect x="57" y="299" width="174" height="86" rx="12" fill="#e8f8ef" stroke="#b8e5ce"/>
+<text x="144" y="328" font-family="Arial" font-size="14" font-weight="700" text-anchor="middle" fill="#257252">Approved reply</text>
+<text x="144" y="349" font-family="Arial" font-size="11" text-anchor="middle" fill="#458f6c">Employee sees only</text>
+<text x="144" y="366" font-family="Arial" font-size="11" text-anchor="middle" fill="#458f6c">human-edited final result</text>
+<rect x="305" y="550" width="504" height="38" rx="9" fill="#f0f3f8" stroke="#e0e6ef"/>
+<text x="557" y="574" font-family="Arial" font-size="12" text-anchor="middle" fill="#7787a1">PostgreSQL stores: users · documents · chunks · runs · decisions · audit trail</text>
+<path d="M610 515V549" stroke="#b7c3d5" stroke-dasharray="5 5" stroke-width="1.5"/>
+<text x="56" y="643" font-family="Arial" font-size="12" fill="#8493a8">Blue = deterministic system   ·   Gold = model or clearly labeled fallback   ·   Green = human-approved release</text>
+</svg>

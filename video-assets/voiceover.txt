@@ -1,0 +1,11 @@
+﻿Every founder has a queue competing for attention. Routine policy questions can be prepared from company knowledge. High-risk decisions still need a person with authority.
+
+Founder Firewall brings requests into one workspace. The overview shows what is waiting, what has been resolved, and the knowledge base behind the answers. Any focus time reclaimed is a model estimate based on demo data, not a measured result.
+
+Here’s a synthetic Northstar Labs request: a customer asks for a twenty-two percent discount. The original question, suggested response, and evidence trail stay together. The cited policy requires founder approval above ten percent, so this request is escalated.
+
+The founder can open the exact policy passage, consider the counterargument, and challenge the analysis if something is missing.
+
+At the checkpoint, the agent prepares evidence and a draft. An authorized human decides whether to approve, edit, reject, request more information, or escalate. A reason is recorded. No external message or payment is triggered automatically.
+
+The result: less time sorting interruptions, clearer evidence for important decisions, and accountability that stays with the person making the call.
