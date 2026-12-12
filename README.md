@@ -38,7 +38,7 @@ The demo is fictional. **Northstar Labs, all employees, questions, policies, app
 
 ## Get started (local, free)
 
-**Prerequisites:** Node.js 20+, npm, Docker Desktop or a local PostgreSQL 15+ server, and optionally a **free-tier** Gemini API key from [Google AI Studio](https://aistudio.google.com/app/apikey). Do not enable paid billing on the runtime key used for the challenge.
+**Prerequisites:** Node.js 20+ and npm. A PostgreSQL database is required, but you do **not** need to install PostgreSQL if you use a hosted provider such as Neon. Optionally, use Docker Desktop for the local PostgreSQL fallback and a **free-tier** Gemini API key from [Google AI Studio](https://aistudio.google.com/app/apikey). Do not enable paid billing on the runtime key used for the challenge.
 
 ```bash
 # 1. Unzip and enter the project
@@ -47,16 +47,21 @@ cd founder-firewall
 # 2. Install both app workspaces
 npm install
 
-# 3. Start local PostgreSQL (or provide your own)
-docker compose up -d db
+# 3. Choose a database:
+#    Neon: use a separate project/branch for this test and copy its pooled
+#    connection string (the hostname contains "-pooler").
+#    Or use local PostgreSQL with Docker:
+# docker compose up -d db
 
 # 4. Create your private environment file
 cp .env.example .env
-# Edit DATABASE_URL and JWT_SECRET.
+# For Neon, replace DATABASE_URL with your pooled connection string.
+# Keep this URL and JWT_SECRET private; never commit .env.
 # For real AI runs, set GEMINI_API_KEY in .env (free-tier account only).
 # If omitted, the project explicitly shows OFFLINE DEMO, not real AI.
 
-# 5. Create tables, insert synthetic team/docs/cases
+# 5. Create tables and synthetic team/docs/cases in the selected database
+#    Only do this on a database/branch dedicated to this app's test data.
 npm run db:init
 npm run db:seed
 
@@ -70,11 +75,13 @@ On Windows PowerShell, use `Copy-Item .env.example .env` instead of `cp`.
 
 ### Judge test path (no-cost)
 
-Judges can run the app locally with Node.js, npm, and PostgreSQL; no paid service is required. Start PostgreSQL with Docker as shown above, or set `DATABASE_URL` in the private `.env` file to a database you are authorized to use. Then initialize and seed the synthetic workspace and run `npm run dev`.
+Judges can run the app locally with Node.js and npm and use a hosted PostgreSQL database such as Neon; **installing a PostgreSQL server is not required**. Create a separate Neon project/branch for the test data, copy its pooled connection string into `DATABASE_URL` in `.env`, then run `npm run db:init`, `npm run db:seed`, and `npm run dev`. Docker Compose remains an optional local-database fallback.
+
+Do not publish or share the project owner's Neon connection string, and do not point the seed commands at a production or shared database. Each tester should use an isolated database/branch they control. Neon free-plan availability and limits are subject to the provider's current terms.
 
 Use the founder or employee demo accounts below to follow the employee question → evidence-backed review → human approval workflow. The optional Gemini API key enables real model calls on its free tier. **Without that key, seeded cases and deterministic fallbacks are not AI runs**; the interface labels them accordingly. Do not use real employee, customer, or confidential company data with the demo.
 
-The local run is the no-cost judge test environment; this repository does not claim that a public deployment is currently available. Keep database URLs, JWT secrets, and model keys in `.env` only; never commit them.
+The local app plus a tester-provided Neon free-plan database is the no-cost judge test path; this repository does not claim that a public deployment is currently available. Keep database URLs, JWT secrets, and model keys in `.env` only; never commit them.
 
 ### Demo accounts (synthetic only)
 
@@ -131,7 +138,7 @@ See [`.env.example`](.env.example). Everything in the root `.env` is backend-onl
 
 ### Deploy and test at no cost
 
-The easiest reproducible judging option is a local Docker PostgreSQL + free Gemini API key using the steps above. For a public deployment: host the Vite build on a static host and the Express service on a free-compatible Node service, and provision **free PostgreSQL** (e.g. a provider with an appropriate free plan). Free service availability varies; verify terms and inactivity before announcing the judging URL. Set `CLIENT_ORIGIN` to the actual frontend origin and a strong `JWT_SECRET` in production. The demo auth is **not suitable for real organizations**. HTTPS is essential for production traffic.
+For local judging, use a separate Neon free-plan database (no PostgreSQL server installation) or the optional Docker PostgreSQL fallback, plus a free-tier Gemini API key for real AI runs. For a public deployment: host the Vite build on a static host and the Express service on a free-compatible Node service, and provision **free PostgreSQL** (for example, Neon, subject to its current plan limits). Free service availability varies; verify terms and inactivity before announcing the judging URL. Set `CLIENT_ORIGIN` to the actual frontend origin and a strong `JWT_SECRET` in production. The demo auth is **not suitable for real organizations**. HTTPS is essential for production traffic.
 
 ## How decision quality is protected
 
