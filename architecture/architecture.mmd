@@ -1,7 +1,7 @@
 flowchart TD
     E[Employee web portal · React] --> API[Node.js / Express API]
-    API --> AUTH[JWT role and tenant checks]
-    AUTH --> INTAKE[Persist request + audit event]
+    API --> ACTOR[Public demo actor lookup + synthetic tenant checks]
+    ACTOR --> INTAKE[Persist request + audit event]
     INTAKE --> RISK[Deterministic risk guard]
     RISK --> RAG[PostgreSQL full-text knowledge search]
     RAG --> LLM{Free Gemini key configured?}
@@ -23,6 +23,6 @@ flowchart TD
     classDef system fill:#e9efff,stroke:#7491d0,color:#234061;
     classDef human fill:#e7f8ef,stroke:#47a98b,color:#154e3b;
     classDef caution fill:#fff4df,stroke:#dfa957,color:#754a11;
-    class E,API,AUTH,INTAKE,RISK,RAG,VERIFY,ROUTE,DB,DB2,E2 system;
+    class E,API,ACTOR,INTAKE,RISK,RAG,VERIFY,ROUTE,DB,DB2,E2 system;
     class WAIT,LEAD,REVIEW,HUMAN human;
     class LLM,GEM,FALL,QUEUE caution;

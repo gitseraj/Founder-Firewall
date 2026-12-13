@@ -1,4 +1,3 @@
-import bcrypt from 'bcryptjs';
 import {initDb,pool,uid,query,addAudit} from './db';
 import {storeDocument,retrieveEvidence} from './retrieval';
 import {AgentOutput} from './types';
@@ -50,8 +49,8 @@ async function main(){
   if(exists.rowCount){console.log('Demo organization already exists; no duplicate seed inserted.');return;}
   console.log('Creating synthetic Northstar Labs demo environment...');
   await query('INSERT INTO organizations(id,name) VALUES($1,$2)',[organizationId,'Northstar Labs']);
-  const hash=await bcrypt.hash('Demo123!',10); const ids=new Map<string,string>();
-  for(const p of people){const id=uid();ids.set(p.email,id);await query('INSERT INTO users(id,organization_id,name,email,password_hash,role,department,avatar_color) VALUES($1,$2,$3,$4,$5,$6,$7,$8)',[id,organizationId,p.name,p.email,hash,p.role,p.department,p.color]);}
+  const ids=new Map<string,string>();
+  for(const p of people){const id=uid();ids.set(p.email,id);await query('INSERT INTO users(id,organization_id,name,email,role,department,avatar_color) VALUES($1,$2,$3,$4,$5,$6,$7)',[id,organizationId,p.name,p.email,p.role,p.department,p.color]);}
   const founder=ids.get('founder@northstar.demo')!;
   for(const doc of docs) await storeDocument(organizationId,founder,doc.title,doc.category,doc.content,'seeded_synthetic');
   for(const s of samples){
@@ -85,8 +84,6 @@ async function main(){
   const rules=[['Routine expense claims','Operations Lead','Suggest Operations Lead for approved ground transport below $75; actual payments still require finance checks.'],['P2 support responses','Customer Success Lead','P2 customer messages require Customer Success Lead review and must use incident-owner guidance.']];
   for(const [topic,owner,scope] of rules) await query('INSERT INTO delegation_rules(id,organization_id,topic,owner_role,scope_text,approved_by) VALUES($1,$2,$3,$4,$5,$6)',[uid(),organizationId,topic,owner,scope,founder]);
   await addAudit(organizationId,founder,'demo_seeded',{documents:docs.length,requests:samples.length});
-  console.log(`Seeded ${docs.length} documents, ${samples.length} requests, ${people.length} accounts.`);
-  console.log('Login: founder@northstar.demo / Demo123!');
-  console.log('Login: arjun@northstar.demo / Demo123!');
+  console.log(`Seeded ${docs.length} documents, ${samples.length} requests, ${people.length} demo actors.`);
 }
 main().catch(e=>{console.error(e);process.exitCode=1;}).finally(async()=>{await pool.end();});

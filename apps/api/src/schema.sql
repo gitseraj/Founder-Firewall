@@ -9,12 +9,13 @@ CREATE TABLE IF NOT EXISTS users (
   organization_id TEXT NOT NULL REFERENCES organizations(id) ON DELETE CASCADE,
   name TEXT NOT NULL,
   email TEXT NOT NULL UNIQUE,
-  password_hash TEXT NOT NULL,
+  password_hash TEXT,
   role TEXT NOT NULL CHECK (role IN ('founder','lead','employee')),
   department TEXT NOT NULL DEFAULT 'Operations',
   avatar_color TEXT NOT NULL DEFAULT '#587dc2',
   created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
+ALTER TABLE users ALTER COLUMN password_hash DROP NOT NULL;
 CREATE INDEX IF NOT EXISTS idx_users_organization ON users(organization_id);
 CREATE TABLE IF NOT EXISTS documents (
   id TEXT PRIMARY KEY,

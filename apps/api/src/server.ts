@@ -1,7 +1,5 @@
 import express,{Request,Response,NextFunction} from 'express';
 import cors from 'cors';
-import bcrypt from 'bcryptjs';
-import jwt from 'jsonwebtoken';
 import multer from 'multer';
 import mammoth from 'mammoth';
 import pdfParse from 'pdf-parse';
@@ -10,28 +8,41 @@ import {config} from './config';
 import {pool,query,transaction,uid,addAudit} from './db';
 import {retrieveEvidence,storeDocument} from './retrieval';
 import {runAgent} from './agent';
-import {AuthedRequest,DemoUser,AgentOutput} from './types';
+import {DemoActorRequest,DemoActor,AgentOutput} from './types';
 const {validateDecision,estimateSavings,sanitizeInput,containsCredential,eligibleForTeamLead,canHumanReview}=require('./policy.js');
 const app=express();app.disable('x-powered-by');app.set('trust proxy',1);
-app.use(cors({origin:(origin,cb)=>{if(!origin||config.clientOrigins.includes(origin))cb(null,true);else cb(new Error('Origin not permitted'));},credentials:true}));
+app.use(cors({origin:(origin,cb)=>{if(!origin||config.clientOrigins.includes(origin))cb(null,true);else cb(new Error('Origin not permitted'));},allowedHeaders:['Content-Type','X-Demo-Actor-Id'],credentials:false}));
 app.use(express.json({limit:'1mb'}));
 app.use((req,res,next)=>{res.setHeader('X-Content-Type-Options','nosniff');res.setHeader('X-Frame-Options','DENY');res.setHeader('Referrer-Policy','strict-origin-when-cross-origin');next();});
-type Handler=(req:AuthedRequest,res:Response,next:NextFunction)=>Promise<any>;
-const wrap=(fn:Handler)=>(req:Request,res:Response,next:NextFunction)=>{Promise.resolve(fn(req as AuthedRequest,res,next)).catch(next);};
+type Handler=(req:DemoActorRequest,res:Response,next:NextFunction)=>Promise<any>;
+const wrap=(fn:Handler)=>(req:Request,res:Response,next:NextFunction)=>{Promise.resolve(fn(req as DemoActorRequest,res,next)).catch(next);};
 const fail=(status:number,message:string)=>Object.assign(new Error(message),{status});
-const loginAttempts=new Map<string,{n:number,until:number}>();
-function checkRate(key:string,limit=40,windowMs=60000){const now=Date.now();const prev=loginAttempts.get(key);if(!prev||prev.until<now){loginAttempts.set(key,{n:1,until:now+windowMs});return;}prev.n++;if(prev.n>limit)throw fail(429,'Too many requests. Try again later.');}
-async function auth(req:AuthedRequest,_res:Response,next:NextFunction){try{
-  const raw=req.headers.authorization||'';const token=raw.startsWith('Bearer ')?raw.slice(7):'';
-  if(!token)throw fail(401,'Please sign in.');
-  const payload=jwt.verify(token,config.jwtSecret) as {sub:string};
-  const result=await query<DemoUser>('SELECT id,organization_id,name,email,role,department,avatar_color FROM users WHERE id=$1',[payload.sub]);
-  if(!result.rows[0])throw fail(401,'Session no longer valid.');req.user=result.rows[0];next();
-}catch(e){next(e);}}
-const founderOnly=(req:AuthedRequest,_res:Response,next:NextFunction)=>req.user?.role==='founder'?next():next(fail(403,'Founder approval is required.'));
-const leadership=(req:AuthedRequest,_res:Response,next:NextFunction)=>['founder','lead'].includes(req.user?.role||'')?next():next(fail(403,'A founder or team lead must manage knowledge.'));
+const DEMO_ORG_ID='northstar-labs-demo';
+const DEMO_ACTOR_EMAILS=['founder@northstar.demo','maya@northstar.demo','arjun@northstar.demo','zoya@northstar.demo','ops@northstar.demo','peoplelead@northstar.demo','saleslead@northstar.demo','cslead@northstar.demo','financelead@northstar.demo','englead@northstar.demo'];
+const rateLimits=new Map<string,{n:number,until:number}>();
+function checkRate(key:string,limit=40,windowMs=60000){
+ const now=Date.now();const prev=rateLimits.get(key);
+ if(!prev||prev.until<now){
+  if(rateLimits.size>10000)for(const [k,v] of rateLimits)if(v.until<now)rateLimits.delete(k);
+  rateLimits.set(key,{n:1,until:now+windowMs});return;
+ }
+ prev.n++;if(prev.n>limit)throw fail(429,'Too many requests. Try again later.');
+}
+app.use('/api',(req,_res,next)=>{try{checkRate(`api:${req.ip}`,180);next();}catch(e){next(e);}});
+async function demoActor(req:DemoActorRequest,_res:Response,next:NextFunction){
+ try{
+  if(!config.demoMode)throw fail(404,'Public demo mode is disabled.');
+  const actorId=req.header('x-demo-actor-id');
+  if(!actorId||!z.string().uuid().safeParse(actorId).success)throw fail(400,'Choose a demo actor before using the workspace.');
+  const result=await query<DemoActor>('SELECT id,organization_id,name,email,role,department,avatar_color FROM users WHERE id=$1 AND organization_id=$2 AND email=ANY($3::text[])',[actorId,DEMO_ORG_ID,DEMO_ACTOR_EMAILS]);
+  if(!result.rows[0])throw fail(403,'That demo actor is not available.');
+  req.user=result.rows[0];next();
+ }catch(e){next(e);}
+}
+const founderOnly=(req:DemoActorRequest,_res:Response,next:NextFunction)=>req.user?.role==='founder'?next():next(fail(403,'Founder workspace is required.'));
+const leadership=(req:DemoActorRequest,_res:Response,next:NextFunction)=>['founder','lead'].includes(req.user?.role||'')?next():next(fail(403,'A founder or team lead workspace is required.'));
 const uidString=z.string().uuid();
-async function getRequest(req:AuthedRequest,id:string){
+async function getRequest(req:DemoActorRequest,id:string){
  const result=await query(`SELECT r.*,u.name AS requester_name,u.email AS requester_email,u.department AS requester_department,rv.name AS reviewer_name
   FROM requests r JOIN users u ON u.id=r.requester_id LEFT JOIN users rv ON rv.id=r.assigned_reviewer_id WHERE r.id=$1 AND r.organization_id=$2`,[id,req.user!.organization_id]);
  const item=result.rows[0];if(!item)throw fail(404,'Request not found.');
@@ -73,29 +84,20 @@ async function saveRun(orgId:string,requestId:string,output:AgentOutput){
   return {id,revision:v.rows[0].revision,...output};
  });
 }
-app.get('/api/health',wrap(async(_req,res)=>{try{await pool.query('SELECT 1');res.json({ok:true,database:'connected',geminiConfigured:Boolean(config.geminiKey),model:config.geminiKey?config.geminiModel:'offline demo'});}catch{res.status(503).json({ok:false,database:'disconnected'});}}));
-app.post('/api/auth/login',wrap(async(req,res)=>{
- checkRate('login:'+req.ip,12,60000);
- const parsed=z.object({email:z.string().email(),password:z.string().min(1)}).safeParse(req.body);
- if(!parsed.success)throw fail(400,'Enter a valid email and password.');
- const email=parsed.data.email.trim().toLowerCase();
- const user=(await query('SELECT * FROM users WHERE email=$1',[email])).rows[0];
- if(!user||!await bcrypt.compare(parsed.data.password,user.password_hash))throw fail(401,'Incorrect email or password.');
- const token=jwt.sign({sub:user.id,role:user.role},config.jwtSecret,{expiresIn:'8h'});
- res.json({token,user:{id:user.id,organization_id:user.organization_id,name:user.name,email:user.email,role:user.role,department:user.department,avatar_color:user.avatar_color}});
+app.get('/health',(_req,res)=>res.status(200).json({ok:true}));
+app.get('/api/health',wrap(async(_req,res)=>{try{await pool.query('SELECT 1');res.json({ok:true,database:'connected',geminiConfigured:Boolean(config.geminiKey),model:config.geminiKey?config.geminiModel:'offline demo'});}catch{res.status(503).json({ok:false,database:'disconnected',message:'Database unavailable.'});}}));
+app.get('/api/demo/actors',wrap(async(_req,res)=>{
+ if(!config.demoMode)throw fail(404,'Public demo mode is disabled.');
+ checkRate(`actors:${_req.ip}`,30);
+ const result=await query<DemoActor>('SELECT id,organization_id,name,email,role,department,avatar_color FROM users WHERE organization_id=$1 AND email=ANY($2::text[]) ORDER BY CASE role WHEN \'founder\' THEN 0 WHEN \'employee\' THEN 1 ELSE 2 END,name',[DEMO_ORG_ID,DEMO_ACTOR_EMAILS]);
+ const organization=await query<{name:string}>('SELECT name FROM organizations WHERE id=$1',[DEMO_ORG_ID]);
+ if(!result.rowCount||!organization.rowCount)throw fail(503,'Demo actors are not initialized.');
+ res.json({actors:result.rows,organization:organization.rows[0].name,publicDemo:true});
 }));
-app.get('/api/me',auth,wrap(async(req,res)=>{const org=(await query('SELECT name FROM organizations WHERE id=$1',[req.user!.organization_id])).rows[0];res.json({user:req.user,organization:org?.name||''});}));
-app.get('/api/team',auth,founderOnly,wrap(async(req,res)=>{
- const rows=await query('SELECT id,name,email,role,department,avatar_color,created_at FROM users WHERE organization_id=$1 ORDER BY role,name',[req.user!.organization_id]);res.json({users:rows.rows});
+app.get('/api/team',demoActor,founderOnly,wrap(async(req,res)=>{
+ const rows=await query('SELECT id,name,email,role,department,avatar_color,created_at FROM users WHERE organization_id=$1 AND email=ANY($2::text[]) ORDER BY role,name',[req.user!.organization_id,DEMO_ACTOR_EMAILS]);res.json({users:rows.rows});
 }));
-app.post('/api/team',auth,founderOnly,wrap(async(req,res)=>{
- const parsed=z.object({name:z.string().trim().min(2).max(90),email:z.string().email(),department:z.string().trim().min(2).max(60),role:z.enum(['employee','lead']),password:z.string().min(8).max(100)}).safeParse(req.body);
- if(!parsed.success)throw fail(400,parsed.error.issues[0].message);
- const v=parsed.data,id=uid();
- try{await query('INSERT INTO users(id,organization_id,name,email,password_hash,role,department) VALUES($1,$2,$3,$4,$5,$6,$7)',[id,req.user!.organization_id,v.name,v.email.toLowerCase(),await bcrypt.hash(v.password,10),v.role,v.department]);}catch(e:any){if(e.code==='23505')throw fail(409,'Email already exists.');throw e;}
- await addAudit(req.user!.organization_id,req.user!.id,'demo_teammate_created',{name:v.name,role:v.role});res.status(201).json({id});
-}));
-app.get('/api/overview',auth,wrap(async(req,res)=>{
+app.get('/api/overview',demoActor,wrap(async(req,res)=>{
  const org=req.user!.organization_id;const isFounder=req.user!.role==='founder';
  const filter=isFounder?'':'AND requester_id=$2';const params=isFounder?[org]:[org,req.user!.id];
  const [{rows:stats},{rows:recent},{rows:docs},{rows:approvals}]=await Promise.all([
@@ -113,7 +115,7 @@ app.get('/api/overview',auth,wrap(async(req,res)=>{
  const savings=estimateSavings({reviewed:Number(approvals[0].count),reviewSeconds:Number(approvals[0].review_seconds)});
  res.json({counts,total,documentCount:docs[0].total,recent,metrics:{resolved:Number(approvals[0].count),manualBaselineMinutes:4,...savings},geminiConfigured:Boolean(config.geminiKey),model:config.geminiKey?config.geminiModel:'offline_demo',syntheticDemo:true});
 }));
-app.get('/api/requests',auth,wrap(async(req,res)=>{
+app.get('/api/requests',demoActor,wrap(async(req,res)=>{
  const org=req.user!.organization_id;const isFounder=req.user!.role==='founder';const isLead=req.user!.role==='lead';
  const result=await query(`SELECT r.*,u.name AS requester_name,u.email AS requester_email,rv.name AS reviewer_name,
    a.id AS run_id,a.risk,a.confidence,a.mode,a.evidence_status,a.suggested_owner,a.summary,a.recommendation,
@@ -123,10 +125,11 @@ app.get('/api/requests',auth,wrap(async(req,res)=>{
    WHERE r.organization_id=$1 ${isFounder?'':isLead?'AND (r.requester_id=$2 OR r.assigned_reviewer_id=$2)':'AND r.requester_id=$2'} ORDER BY r.created_at DESC LIMIT 200`,isFounder?[org]:[org,req.user!.id]);
  res.json({requests:result.rows.map(row=>{const canReview=isFounder||(isLead&&row.assigned_reviewer_id===req.user!.id&&row.requester_id!==req.user!.id);if(canReview)return row;const {summary,confidence,evidence_status,suggested_owner,recommendation,...rest}=row;return rest;})});
 }));
-app.post('/api/requests',auth,wrap(async(req,res)=>{
- checkRate('request:'+req.user!.id,30,60000);
+app.post('/api/requests',demoActor,wrap(async(req,res)=>{
+ checkRate(`requests:${req.ip}`,12,60000);
  const parsed=z.object({title:z.string().trim().min(6).max(130),body:z.string().trim().min(12).max(4000),priority:z.enum(['low','normal','urgent']).default('normal')}).safeParse(req.body);
  if(!parsed.success)throw fail(400,parsed.error.issues[0].message);
+ checkRate(`agent:${req.ip}`,8,60000);
  const v=parsed.data,id=uid();const org=req.user!.organization_id;
  if(containsCredential(v.title+' '+v.body))throw fail(400,'Potential API key or private credential detected. Remove secrets and try again.');
  await query('INSERT INTO requests(id,organization_id,requester_id,title,body,priority) VALUES($1,$2,$3,$4,$5,$6)',[id,org,req.user!.id,v.title,sanitizeInput(v.body,4000),v.priority]);
@@ -134,7 +137,7 @@ app.post('/api/requests',auth,wrap(async(req,res)=>{
  try{const sources=await retrieveEvidence(org,`${v.title} ${v.body}`);const output=await runAgent(`${v.title}\n${v.body}`,sources);await applyApprovedRouting(org,`${v.title} ${v.body}`,output);await saveRun(org,id,output);}catch(e){console.error('Agent processing error:',e);await query('UPDATE requests SET status=$1,updated_at=NOW() WHERE id=$2',['needs_info',id]);await addAudit(org,null,'triage_failed',{reason:'Internal processing error, requires manual follow-up'},id);}
  res.status(201).json({id,notice:'Draft generated or moved to manual follow-up; nothing has been sent or approved automatically.'});
 }));
-app.get('/api/requests/:id',auth,wrap(async(req,res)=>{
+app.get('/api/requests/:id',demoActor,wrap(async(req,res)=>{
  const item=await getRequest(req,req.params.id);const org=req.user!.organization_id;
  const [{rows:runs},{rows:decisions},{rows:allEvents}]=await Promise.all([
   query('SELECT * FROM agent_runs WHERE organization_id=$1 AND request_id=$2 ORDER BY revision DESC',[org,item.id]),
@@ -151,14 +154,16 @@ app.get('/api/requests/:id',auth,wrap(async(req,res)=>{
  }
  res.json({request:item,run:runs[0]||null,runs,decisions,sources,events:allEvents});
 }));
-app.post('/api/requests/:id/challenge',auth,wrap(async(req,res)=>{
- checkRate('challenge:'+req.user!.id,20,60000);
+app.post('/api/requests/:id/challenge',demoActor,wrap(async(req,res)=>{
+ checkRate(`challenge:${req.ip}`,12,60000);
  const parsed=z.object({feedback:z.string().trim().min(8).max(1200),runId:uidString}).safeParse(req.body);
  if(!parsed.success)throw fail(400,parsed.error.issues[0].message);
+ if(containsCredential(parsed.data.feedback))throw fail(400,'Possible secret detected in the challenge. Remove credentials before retrying.');
  const item=await getRequest(req,req.params.id);if(item.status!=='review')throw fail(409,'Request has already been decided.');
  const latest=await getLatestRun(req.user!.organization_id,item.id);if(latest?.id!==parsed.data.runId)throw fail(409,'A newer agent analysis exists. Refresh before challenging.');
  if(!canHumanReview(req.user,item,latest))throw fail(403,'This challenge requires the assigned authorized reviewer.');
  const org=req.user!.organization_id;
+ checkRate(`agent:${req.ip}`,8,60000);
  const sources=await retrieveEvidence(org,`${item.title} ${item.body}`);
  const output=await runAgent(`${item.title}\n${item.body}`,sources,parsed.data.feedback);
  await applyApprovedRouting(org,`${item.title} ${item.body}`,output);
@@ -167,7 +172,7 @@ app.post('/api/requests/:id/challenge',auth,wrap(async(req,res)=>{
  await addAudit(org,req.user!.id,'human_challenged_ai',{previousRun:latest.id,newRun:saved.id,feedback:parsed.data.feedback},item.id);
  res.json({ok:true,runId:saved.id,message:'New draft created. Human approval is still required.'});
 }));
-app.post('/api/requests/:id/decision',auth,wrap(async(req,res)=>{
+app.post('/api/requests/:id/decision',demoActor,wrap(async(req,res)=>{
  const parsed=z.object({runId:uidString,action:z.enum(['approve','edit','reject','escalate','needs_info']),finalReply:z.string().max(3000).default(''),rationale:z.string().max(1000).default(''),reviewedSources:z.boolean().default(false),reviewSeconds:z.number().int().min(0).max(7200).default(0)}).safeParse(req.body);
  if(!parsed.success)throw fail(400,parsed.error.issues[0].message);
  const v=parsed.data;const org=req.user!.organization_id;
@@ -189,30 +194,31 @@ app.post('/api/requests/:id/decision',auth,wrap(async(req,res)=>{
  });
  res.json({ok:true,status:result,note:'Recorded in the internal app. No third-party email, payment, or Slack action was executed.'});
 }));
-app.get('/api/documents',auth,wrap(async(req,res)=>{
+app.get('/api/documents',demoActor,wrap(async(req,res)=>{
  const result=await query(`SELECT d.*,u.name AS author_name,COUNT(c.id)::int AS chunk_count
   FROM documents d LEFT JOIN users u ON d.created_by=u.id LEFT JOIN knowledge_chunks c ON c.document_id=d.id
   WHERE d.organization_id=$1 GROUP BY d.id,u.name ORDER BY d.created_at DESC`,[req.user!.organization_id]);res.json({documents:result.rows});
 }));
-app.get('/api/documents/:id',auth,wrap(async(req,res)=>{
+app.get('/api/documents/:id',demoActor,wrap(async(req,res)=>{
  const doc=await query('SELECT * FROM documents WHERE id=$1 AND organization_id=$2',[req.params.id,req.user!.organization_id]);if(!doc.rowCount)throw fail(404,'Document not found');
  const chunks=await query('SELECT id,chunk_number,content FROM knowledge_chunks WHERE document_id=$1 AND organization_id=$2 ORDER BY chunk_number',[req.params.id,req.user!.organization_id]);
  res.json({document:doc.rows[0],chunks:chunks.rows});
 }));
-app.get('/api/knowledge/search',auth,wrap(async(req,res)=>{
+app.get('/api/knowledge/search',demoActor,wrap(async(req,res)=>{
  const term=String(req.query.q||'').slice(0,400).trim();if(term.length<3)return res.json({sources:[]});
  const sources=await retrieveEvidence(req.user!.organization_id,term,15);res.json({sources});
 }));
-app.post('/api/documents/text',auth,leadership,wrap(async(req,res)=>{
+app.post('/api/documents/text',demoActor,leadership,wrap(async(req,res)=>{
  const v=z.object({title:z.string().trim().min(3).max(150),category:z.string().trim().min(2).max(60),content:z.string().trim().min(40).max(160000)}).safeParse(req.body);
  if(!v.success)throw fail(400,v.error.issues[0].message);
  if(containsCredential(v.data.content))throw fail(400,'Potential private credential in document. Remove secrets before indexing.');
  const created=await storeDocument(req.user!.organization_id,req.user!.id,v.data.title,v.data.category,v.data.content,'text');res.status(201).json({document:created});
 }));
 const upload=multer({storage:multer.memoryStorage(),limits:{fileSize:5*1024*1024,files:1},fileFilter:(_req,file,cb)=>{
- if(/\.(pdf|docx|txt|md)$/i.test(file.originalname))cb(null,true);else cb(new Error('Only PDF, DOCX, TXT and Markdown files are accepted.'));
+ if(/\.(pdf|docx|txt|md)$/i.test(file.originalname))cb(null,true);else cb(fail(400,'Only PDF, DOCX, TXT and Markdown files are accepted.'));
 }});
-app.post('/api/documents/upload',auth,leadership,upload.single('file'),wrap(async(req,res)=>{
+app.post('/api/documents/upload',demoActor,leadership,upload.single('file'),wrap(async(req,res)=>{
+ checkRate(`uploads:${req.ip}`,8,60000);
  if(!req.file)throw fail(400,'Attach a document.');
  const ext=req.file.originalname.split('.').pop()!.toLowerCase();let content='';
  try{if(ext==='pdf'){const parsed=await pdfParse(req.file.buffer);content=parsed.text;}
@@ -226,21 +232,23 @@ app.post('/api/documents/upload',auth,leadership,upload.single('file'),wrap(asyn
  const created=await storeDocument(req.user!.organization_id,req.user!.id,title,category,content,ext);
  res.status(201).json({document:created});
 }));
-app.delete('/api/documents/:id',auth,founderOnly,wrap(async(req,res)=>{
+app.delete('/api/documents/:id',demoActor,founderOnly,wrap(async(req,res)=>{
+ if(req.body?.confirm!==true)throw fail(400,'Explicit confirmation is required to delete a document.');
  const result=await query('DELETE FROM documents WHERE id=$1 AND organization_id=$2 RETURNING title',[req.params.id,req.user!.organization_id]);if(!result.rowCount)throw fail(404,'Document not found');
  await addAudit(req.user!.organization_id,req.user!.id,'knowledge_deleted',{title:result.rows[0].title});res.json({ok:true});
 }));
-app.get('/api/rules',auth,wrap(async(req,res)=>{
+app.get('/api/rules',demoActor,wrap(async(req,res)=>{
  const r=await query('SELECT d.*,u.name AS approver_name FROM delegation_rules d JOIN users u ON u.id=d.approved_by WHERE d.organization_id=$1 ORDER BY d.created_at DESC',[req.user!.organization_id]);res.json({rules:r.rows});
 }));
-app.post('/api/rules',auth,founderOnly,wrap(async(req,res)=>{
+app.post('/api/rules',demoActor,founderOnly,wrap(async(req,res)=>{
  const v=z.object({topic:z.string().trim().min(4).max(120),ownerRole:z.string().trim().min(3).max(90),scopeText:z.string().trim().min(20).max(900),confirm:z.literal(true)}).safeParse(req.body);
  if(!v.success)throw fail(400,'Provide topic, owner, meaningful scope, and founder confirmation.');
+ if(containsCredential(`${v.data.topic} ${v.data.ownerRole} ${v.data.scopeText}`))throw fail(400,'Possible secret detected in the routing rule. Remove credentials before saving.');
  const id=uid();await query('INSERT INTO delegation_rules(id,organization_id,topic,owner_role,scope_text,approved_by) VALUES($1,$2,$3,$4,$5,$6)',[id,req.user!.organization_id,v.data.topic,v.data.ownerRole,v.data.scopeText,req.user!.id]);
  await addAudit(req.user!.organization_id,req.user!.id,'delegation_rule_approved',{topic:v.data.topic,owner:v.data.ownerRole});res.status(201).json({id,note:'Advisory routing rule saved. It never bypasses the approval gate.'});
 }));
-app.delete('/api/rules/:id',auth,founderOnly,wrap(async(req,res)=>{const r=await query('DELETE FROM delegation_rules WHERE id=$1 AND organization_id=$2 RETURNING topic',[req.params.id,req.user!.organization_id]);if(!r.rowCount)throw fail(404,'Rule not found');await addAudit(req.user!.organization_id,req.user!.id,'delegation_rule_deleted',{topic:r.rows[0].topic});res.json({ok:true});}));
-app.get('/api/dependency',auth,founderOnly,wrap(async(req,res)=>{
+app.delete('/api/rules/:id',demoActor,founderOnly,wrap(async(req,res)=>{if(req.body?.confirm!==true)throw fail(400,'Explicit confirmation is required to delete a routing rule.');const r=await query('DELETE FROM delegation_rules WHERE id=$1 AND organization_id=$2 RETURNING topic',[req.params.id,req.user!.organization_id]);if(!r.rowCount)throw fail(404,'Rule not found');await addAudit(req.user!.organization_id,req.user!.id,'delegation_rule_deleted',{topic:r.rows[0].topic});res.json({ok:true});}));
+app.get('/api/dependency',demoActor,founderOnly,wrap(async(req,res)=>{
  const org=req.user!.organization_id;
  const result=await query(`SELECT r.department AS department,
   COUNT(*)::int AS total,
@@ -253,12 +261,12 @@ app.get('/api/dependency',auth,founderOnly,wrap(async(req,res)=>{
    suggestion:`Review repeated ${x.department.toLowerCase()} questions and consider a written routing rule. Do not auto-approve high-risk exceptions.`}));
  res.json({departments:result.rows,bottlenecks,method:'Simple counts of synthetic questions grouped by department; not an AI inference or proven root cause.'});
 }));
-app.get('/api/audit',auth,founderOnly,wrap(async(req,res)=>{
+app.get('/api/audit',demoActor,founderOnly,wrap(async(req,res)=>{
  const result=await query(`SELECT a.*,u.name AS actor_name,r.title AS request_title
    FROM audit_events a LEFT JOIN users u ON a.actor_id=u.id LEFT JOIN requests r ON a.request_id=r.id
    WHERE a.organization_id=$1 ORDER BY a.created_at DESC LIMIT 150`,[req.user!.organization_id]);res.json({events:result.rows});
 }));
-app.get('/api/analytics',auth,founderOnly,wrap(async(req,res)=>{
+app.get('/api/analytics',demoActor,founderOnly,wrap(async(req,res)=>{
  const org=req.user!.organization_id;
  const [cats,status,risk,history,modelUse,reviewTotals,docs,requestCounts,routing]=await Promise.all([
   query('SELECT department AS name,COUNT(*)::int AS count FROM requests WHERE organization_id=$1 GROUP BY department ORDER BY count DESC',[org]),
@@ -281,7 +289,7 @@ app.get('/api/analytics',auth,founderOnly,wrap(async(req,res)=>{
   totalRequests:requestCounts.rows[0].count,totalDocs:docs.rows[0].count,resolved:reviewTotals.rows[0].count,routing:routing.rows[0],
   metrics:{...measured,baselineAssumptionMinutes:4,measurement:'Illustrative baseline (4 min per question); review durations are user-entered and synthetic fixtures. Do not claim verified savings without timed user trials.'}});
 }));
-app.get('/api/analytics/export.csv',auth,founderOnly,wrap(async(req,res)=>{
+app.get('/api/analytics/export.csv',demoActor,founderOnly,wrap(async(req,res)=>{
  const rows=await query(`SELECT r.id,r.title,r.department,r.status,r.created_at,d.action,d.review_seconds,a.mode,a.risk,a.confidence
  FROM requests r LEFT JOIN LATERAL(SELECT action,review_seconds FROM decisions WHERE request_id=r.id AND action IN ('approve','edit','reject','escalate','needs_info') ORDER BY created_at DESC LIMIT 1)d ON true
  LEFT JOIN LATERAL(SELECT mode,risk,confidence FROM agent_runs WHERE request_id=r.id ORDER BY revision DESC LIMIT 1)a ON true
@@ -293,8 +301,9 @@ app.get('/api/analytics/export.csv',auth,founderOnly,wrap(async(req,res)=>{
 }));
 app.use((_req,res)=>res.status(404).json({error:'Endpoint not found'}));
 app.use((err:any,_req:Request,res:Response,_next:NextFunction)=>{
- const status=typeof err.status==='number'?err.status:err.code==='LIMIT_FILE_SIZE'?413:500;
- if(status>=500)console.error('API error:',err);
- res.status(status).json({error:status>=500?'Server error. Check the API log.':err.message||'Invalid request'});
+ const status=typeof err.status==='number'?err.status:err.code==='LIMIT_FILE_SIZE'?413:err.message==='Origin not permitted'?403:err.type==='entity.parse.failed'?400:500;
+ if(status>=500&&typeof err.status!=='number')console.error('API error:',err);
+ res.status(status).json({error:status>=500&&typeof err.status!=='number'?'Server error. Check the API log.':err.message||'Invalid request'});
 });
-app.listen(config.port,()=>{console.log(`Founder Firewall API listening on :${config.port}`);console.log(`Gemini mode: ${config.geminiKey?`${config.geminiModel} (configure free-tier key only)`:'deterministic offline demo (no AI calls)'}`);});
+if(require.main===module)app.listen(config.port,config.host,()=>{console.log(`Founder Firewall API listening on ${config.host}:${config.port}`);console.log(`Gemini mode: ${config.geminiKey?`${config.geminiModel} (configure free-tier key only)`:'deterministic offline demo (no AI calls)'}`);});
+export {app};

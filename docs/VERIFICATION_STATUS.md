@@ -1,37 +1,23 @@
-# Verification status at the time this ZIP was created
+# Verification status
 
-## Successfully executed in the authoring environment
+## Checks run for the public-demo deployment changes
 
-- `npm run test:logic`: 29/29 unit tests passed using Node's built-in test runner.
-- `node scripts/verify-static.cjs`: parsed 39 TypeScript/TSX, JavaScript, JSON and CSS source/config files with zero syntax failures.
-- `architecture/architecture.svg` converted to PNG with Sharp and visually inspected.
-- ZIP is tested for file integrity before delivery.
+- `npm test`: passed 29 existing logic tests plus 2 HTTP tests for database-independent `/health` and the required server-validated demo actor header.
+- `npm run build`: passed API TypeScript compilation and the Vite production build. Vite emitted a non-blocking large-chunk advisory.
 
-## NOT verified in the authoring environment
+## Not run
 
-- Full `npm install` and `npm run build` (the authoring container cannot resolve the public npm registry).
-- PostgreSQL schema creation and live integration tests (no running PostgreSQL or Docker service in the authoring container).
-- Gemini API integration (no Gemini API key was supplied; user will configure a free-tier key).
-- End-to-end browser interactions, production hosting, and public judge access.
+- Neon connectivity, schema initialization, and repeat-seed checks against a live database. These require the owner's Neon credentials and will alter schema by applying the intended nullable legacy-password-hash migration.
+- End-to-end `npm run smoke` against a seeded Neon database.
+- Live Gemini calls and the actual Render deployment. These require the owner's provider credentials and Render dashboard configuration.
 
-The included `npm run smoke` script exercises HTTP endpoints after dependencies, PostgreSQL and Express are running. It includes a synthetic team-lead approval path, founder-only high-risk approval, source search, draft privacy, tampering checks, and audit/analytics availability. This script is shipped, **not falsely reported as passed**.
+Do not report these external integration checks as passed until run in the configured environment. Runtime demo mode is explicitly synthetic and the actor selector is not authentication.
 
-## Pre-submission verification (Windows PowerShell)
+## Manual verification
 
-```powershell
-npm install
-docker compose up -d db
-Copy-Item .env.example .env
-# Edit .env with your free-tier GEMINI_API_KEY and your chosen JWT_SECRET.
-npm run db:init
-npm run db:seed
-npm run test
-npm run build
-npm run dev
-# In another terminal:
-npm run smoke
-```
-
-Open http://localhost:5173, sign in as a founder, lead and employee, and perform a new live Gemini request. Confirm mode is `gemini_free`, model/token logs are present, and follow the screen recording plan in `docs/DEMO_SCRIPT.md`. Do not use real company/customer information with the free-tier model.
-
-Do not submit the Devpost page as final until there is a working public/testable deployment or judge-accessible setup, a public source repository, 3-minute (maximum) demo video, a genuine timed comparison for the Time-Saved Report, and a verified eligible team.
+1. Configure `DATABASE_URL`, optional `DIRECT_DATABASE_URL`, `CLIENT_ORIGIN`, and `DEMO_MODE=true` on the API. Add `GEMINI_API_KEY` only if a real free-tier Gemini call is wanted.
+2. Run `npm run db:init`, then `npm run db:seed`; the seed exits without duplicating an existing Northstar Labs organization.
+3. Start the API and frontend. Verify `/health`, `/api/health`, and `/api/demo/actors`.
+4. Open the frontend, switch Employee → Team Lead → Founder, submit a routine question, review the evidence as a lead, then confirm a high-risk question remains at the founder checkpoint.
+5. Verify the employee persona sees only an approved final response. Remember that anyone can change roles; never use real data.
+6. For Render, deploy the API and static frontend separately, set the exact frontend origin in backend `CLIENT_ORIGIN`, and configure frontend `VITE_API_URL` to the backend URL.

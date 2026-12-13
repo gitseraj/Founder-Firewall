@@ -37,7 +37,8 @@
 
 ## UX (10%)
 
-- [ ] Start with fresh synthetic seeded workspace; verify login, ask, review, approval, evidence modal, analytics, rules, responsive viewport.
+- [ ] Start with a synthetic seeded workspace; verify immediate entry, public actor switching, ask, review, approval, evidence modal, analytics, rules, responsive viewport.
+- [ ] State clearly that the public demo actor selector is not authentication and that no real data should be entered.
 - [ ] 3-minute demo has readable text, captions and no fake AI run presented as real.
 
 ## Documentation & responsibility (10%)

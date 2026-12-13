@@ -14,7 +14,7 @@ The demo is fictional. **Northstar Labs, all employees, questions, policies, app
 ## Stack
 
 - **Frontend:** React 19, TypeScript, Vite, React Router, Recharts, Lucide icons, custom responsive CSS
-- **Backend:** Node.js 20+, Express 4, TypeScript, Zod, JWT demo role checks
+- **Backend:** Node.js 20+, Express 4, TypeScript, Zod, server-validated synthetic demo actors
 - **Database:** PostgreSQL 16, native `pg` driver, SQL migration and repeatable seed
 - **AI:** Google Gemini API **free tier only**, default `gemini-2.5-flash-lite`; optional free-tier `gemini-2.5-flash`
 - **Retrieval:** PostgreSQL `tsvector` / `ts_rank_cd` + deterministic lexical re-ranking. No embeddings or paid vector service.
@@ -24,21 +24,21 @@ The demo is fictional. **Northstar Labs, all employees, questions, policies, app
 
 ## What works
 
-- **Employee:** sign in, submit a detailed question, track its status, view *only* the authorized human-approved final response.
+- **Employee:** enter the public demo as a synthetic employee, submit a detailed question, track its status, view *only* the human-approved final response.
 - **Triage:** deterministic safety check → PostgreSQL document search → optional real Gemini free-tier reasoning → citation-ID validation → risk-aware team-lead / founder routing → mandatory human approval queue.
 - **Team lead:** review assigned, low-risk, source-grounded questions for their department (cannot approve higher-risk cases or their own question).
 - **Founder:** handle high-risk, medium-risk or unsupported requests, and override any pending low-risk case; review an original question, grounded policy excerpts, candid uncertainty, evidence references, an alternative view, and a hard question for the human. Challenge Gemini with new context, edit/approve/reject/escalate/request more information.
-- **Decision safeguards:** immutable run revisions; server-side review confirmation; rationale required for high-risk and unsupported decisions; stale run IDs blocked; role and organization checks; internal-only approval (no automatic email, Slack, payment, or contract actions).
+- **Decision safeguards:** immutable run revisions; server-side review confirmation; rationale required for high-risk and unsupported decisions; stale run IDs blocked; database-validated demo actor and synthetic-organization checks; internal-only approval (no automatic email, Slack, payment, or contract actions).
 - **Knowledge:** add text, upload PDFs/DOCX/Markdown/TXT, search and view indexed source excerpts, delete knowledge with audit.
 - **FounderFreeDay:** department dependency map, bottleneck counts and manual delegation rules. Approved rules are **advisory**; they can influence a suggested owner but never bypass approval.
-- **Team:** founder adds synthetic role-based demo users.
+- **Team:** fixed synthetic founder, employee, and team-lead actors; public administration is disabled.
 - **Analytics:** question/status breakdown, actual Gemini call token counts, offline/seed indicators, review time capture, transparent adjustable baseline estimates, CSV export.
 - **Audit:** actor, timestamps, proposed runs, human approval/challenges, document changes, and routing rules.
 - **Accessibility:** responsive UI, labeled form controls, keyboard-focusable actions, reduced-motion support.
 
 ## Get started (local, free)
 
-**Prerequisites:** Node.js 20+ and npm. A PostgreSQL database is required, but you do **not** need to install PostgreSQL if you use a hosted provider such as Neon. Optionally, use Docker Desktop for the local PostgreSQL fallback and a **free-tier** Gemini API key from [Google AI Studio](https://aistudio.google.com/app/apikey). Do not enable paid billing on the runtime key used for the challenge.
+**Prerequisites:** Node.js 20+ and npm, plus a PostgreSQL database. Neon is supported; installing PostgreSQL locally is not required. A free-tier Gemini API key from [Google AI Studio](https://aistudio.google.com/app/apikey) is optional. Do not enable paid billing on the runtime key used for the challenge.
 
 ```bash
 # 1. Unzip and enter the project
@@ -47,16 +47,15 @@ cd founder-firewall
 # 2. Install both app workspaces
 npm install
 
-# 3. Choose a database:
-#    Neon: use a separate project/branch for this test and copy its pooled
-#    connection string (the hostname contains "-pooler").
-#    Or use local PostgreSQL with Docker:
-# docker compose up -d db
+# 3. Create a Neon database/branch dedicated to this demo.
+#    Copy its pooled connection URL into DATABASE_URL in .env.
+#    DIRECT_DATABASE_URL is optional for schema initialization.
 
 # 4. Create your private environment file
 cp .env.example .env
 # For Neon, replace DATABASE_URL with your pooled connection string.
-# Keep this URL and JWT_SECRET private; never commit .env.
+# Keep database and Gemini credentials private; never commit .env.
+# Set DEMO_MODE=true for the intentionally public synthetic workspaces.
 # For real AI runs, set GEMINI_API_KEY in .env (free-tier account only).
 # If omitted, the project explicitly shows OFFLINE DEMO, not real AI.
 
@@ -75,46 +74,35 @@ On Windows PowerShell, use `Copy-Item .env.example .env` instead of `cp`.
 
 ### Judge test path (no-cost)
 
-Judges can run the app locally with Node.js and npm and use a hosted PostgreSQL database such as Neon; **installing a PostgreSQL server is not required**. Create a separate Neon project/branch for the test data, copy its pooled connection string into `DATABASE_URL` in `.env`, then run `npm run db:init`, `npm run db:seed`, and `npm run dev`. Docker Compose remains an optional local-database fallback.
+Judges can run the app locally with Node.js and npm and use a hosted PostgreSQL database such as Neon; **installing a PostgreSQL server is not required**. Create a separate Neon project/branch for the synthetic test data, copy its pooled connection string into `DATABASE_URL` in `.env`, set `DEMO_MODE=true`, then run `npm run db:init`, `npm run db:seed`, and `npm run dev`.
 
 Do not publish or share the project owner's Neon connection string, and do not point the seed commands at a production or shared database. Each tester should use an isolated database/branch they control. Neon free-plan availability and limits are subject to the provider's current terms.
 
-Use the founder or employee demo accounts below to follow the employee question → evidence-backed review → human approval workflow. The optional Gemini API key enables real model calls on its free tier. **Without that key, seeded cases and deterministic fallbacks are not AI runs**; the interface labels them accordingly. Do not use real employee, customer, or confidential company data with the demo.
+Use the in-app workspace selector to switch between the synthetic founder, employee, and team-lead personas and follow the employee question → evidence-backed review → human approval workflow. The optional Gemini API key enables real model calls on its free tier. **Without that key, seeded cases and deterministic fallbacks are not AI runs**; the interface labels them accordingly. Do not use real employee, customer, or confidential company data with the demo.
 
-The local app plus a tester-provided Neon free-plan database is the no-cost judge test path; this repository does not claim that a public deployment is currently available. Keep database URLs, JWT secrets, and model keys in `.env` only; never commit them.
+Anyone can switch demo roles. The actor selector is not authentication and provides no security boundary. Keep database URLs and model keys in `.env` or Render environment settings only; never commit them.
 
-### Demo accounts (synthetic only)
+### Demo workspaces (synthetic only)
 
-| Role | Email | Password |
-| --- | --- | --- |
-| Founder | `founder@northstar.demo` | `Demo123!` |
-| Employee (Customer Success) | `arjun@northstar.demo` | `Demo123!` |
-| Employee (Sales) | `zoya@northstar.demo` | `Demo123!` |
-| Employee (People) | `maya@northstar.demo` | `Demo123!` |
-| Team lead (Operations) | `ops@northstar.demo` | `Demo123!` |
-| Team lead (People) | `peoplelead@northstar.demo` | `Demo123!` |
-| Team lead (Sales) | `saleslead@northstar.demo` | `Demo123!` |
-| Team lead (Customer Success) | `cslead@northstar.demo` | `Demo123!` |
-
-All passwords above belong to a fictional local demo. **Do not deploy these credentials with real company data.**
+Open the app directly—there is no login screen. Use the top navigation to switch among **Founder**, **Employee**, and **Team Lead**, or select a specific synthetic actor. The default employee is Maya Chen and the default People Lead is Nina Shah. Anyone can change roles; these personas are for demonstrating workflows, not for protecting data.
 
 ### Demonstrate a full run
 
-1. Sign in as **Arjun (employee)**; visit **Ask Firewall**, select the refund example and submit. It will stay under review.
-2. Sign out; sign in as **Avery (founder)**; visit **Approval inbox**, open the newest request.
+1. Select **Employee**; visit **Ask Firewall**, choose the refund example and submit. It will stay under review.
+2. Select **Founder**; visit **Approval inbox**, open the newest request.
 3. Read the retrieved policy passage under **Evidence Trail**, examine **What might be wrong?** and check the human review confirmation.
 4. To show the critical-thinking checkpoint, type a founder objection into **Challenge the AI's reasoning**. With a free Gemini key, this makes another real model call; without a key it produces a **labeled deterministic fallback**.
 5. Edit the draft if necessary, add a rationale for high-risk/unsupported decisions, approve.
-6. Sign in again as **Arjun**; view only the approved final response. No external message was sent.
+6. Select **Employee** again; view only the approved final response. No external message was sent.
 7. In the founder view, open **Impact & insights** and **Delegation rules** to discuss estimated time savings and the 48-hour dependency map.
 
 ### Show the founder interruption reduction (second workflow)
 
-1. Sign in as **Maya** (`maya@northstar.demo`) and ask a routine **remote work / handbook** question.
+1. Select **Employee** (Maya) and ask a routine **remote work / handbook** question.
 2. With a low-risk, source-grounded analysis, the case is assigned to **Nina, People Lead** (`peoplelead@northstar.demo`). Higher-risk and unsupported requests always route to the founder. The Gemini model may conservatively raise risk, which correctly returns the request to the founder.
-3. Sign in as **Nina**, open **Team review queue**, verify the exact handbook citation, and approve or edit the internal reply.
-4. Reopen the case as **Maya** to see only the approved answer. In the founder overview, this routine lead-owned case will not count against the **founder's pending decision queue**.
-5. Sign in as the **founder** and compare this low-risk case against a **22% discount or customer data exposure request**, which cannot be delegated under the safety guard.
+3. Select **Team Lead** (Nina), open **Team review queue**, verify the exact handbook citation, and approve or edit the internal reply.
+4. Switch back to **Employee** to see only the approved answer. In the founder overview, this routine lead-owned case will not count against the **founder's pending decision queue**.
+5. Select **Founder** and compare this low-risk case against a **22% discount or customer data exposure request**, which cannot be delegated under the safety guard.
 
 Both workflows intentionally require a human checkpoint; there is never an unreviewed employee-facing response.
 
@@ -134,11 +122,33 @@ Both workflows intentionally require a human checkpoint; there is never an unrev
 
 ### Environment variables
 
-See [`.env.example`](.env.example). Everything in the root `.env` is backend-only. `GEMINI_API_KEY` is optional for initial offline exploration but **required to demonstrate a real AI model call to judges**. The frontend assumes API URL `http://localhost:4000`; set `VITE_API_URL` at **web build time** only if you deploy the API elsewhere. Do not prefix secrets with `VITE_`.
+See [`.env.example`](.env.example). `DATABASE_URL`, optional `DIRECT_DATABASE_URL`, `GEMINI_API_KEY`, and `DEMO_MODE` belong on the backend only. `GEMINI_API_KEY` is optional for offline exploration but required for a real Gemini run. For a separate production frontend, set `VITE_API_URL` in the static site's **build-time** environment. Never put secrets in `VITE_` variables.
 
 ### Deploy and test at no cost
 
-For local judging, use a separate Neon free-plan database (no PostgreSQL server installation) or the optional Docker PostgreSQL fallback, plus a free-tier Gemini API key for real AI runs. For a public deployment: host the Vite build on a static host and the Express service on a free-compatible Node service, and provision **free PostgreSQL** (for example, Neon, subject to its current plan limits). Free service availability varies; verify terms and inactivity before announcing the judging URL. Set `CLIENT_ORIGIN` to the actual frontend origin and a strong `JWT_SECRET` in production. The demo auth is **not suitable for real organizations**. HTTPS is essential for production traffic.
+### Render deployment (separate frontend and backend)
+
+The repository's [`render.yaml`](render.yaml) describes two services. The same settings can be entered manually in Render:
+
+**Backend Web Service**
+
+- Root directory: repository root
+- Build command: `npm ci --include=dev && npm run build -w apps/api`
+- Start command: `npm run db:init && npm run db:seed && npm run start -w apps/api`
+- Health check: `/health` (does not require PostgreSQL)
+- Environment: `NODE_ENV=production`, `DEMO_MODE=true`, `DATABASE_URL` (Neon pooled URL), `CLIENT_ORIGIN` (exact frontend origin), `GEMINI_MODEL=gemini-2.5-flash-lite`; `DIRECT_DATABASE_URL` and `GEMINI_API_KEY` are optional.
+
+**Frontend Static Site**
+
+- Root directory: repository root
+- Build command: `npm ci --include=dev && npm run build -w apps/web`
+- Publish directory: `apps/web/dist`
+- Environment: `VITE_API_URL=https://<your-backend>.onrender.com`
+- Rewrite `/*` to `/index.html` for React Router routes.
+
+After creating both services, set the backend's `CLIENT_ORIGIN` to the exact static-site URL and redeploy both. The backend initializes the schema and runs an idempotent seed on startup; it does not truncate or reset existing rows. Use a Neon database/branch dedicated to synthetic demo data. Check provider pricing, inactivity, and free-tier terms before sharing a public URL. HTTPS is required.
+
+This is deliberately an unauthenticated public demo: anyone can select Founder, Employee, or Team Lead. Role selection is not access control. Use synthetic data only, and never connect real company documents or accounts.
 
 ## How decision quality is protected
 
@@ -158,7 +168,7 @@ founder-firewall/
 ├── apps/
 │   ├── api/
 │   │   ├── src/
-│   │   │   ├── server.ts       # Express API; auth, docs, decisions, analytics
+│   │   │   ├── server.ts       # Express API; demo actors, docs, decisions, analytics
 │   │   │   ├── agent.ts        # Gemini free-tier prompt, JSON validation, fallback
 │   │   │   ├── retrieval.ts    # PostgreSQL RAG and indexed documents
 │   │   │   ├── schema.sql      # PostgreSQL schema
@@ -199,7 +209,7 @@ founder-firewall/
 ### Submission checklist
 
 - **Project page:** This README and [the Devpost project-page draft](docs/DEVPOST_SUBMISSION.md) are in English.
-- **Free judge access:** Follow the no-cost local test path above. A public deployment is not claimed.
+- **Free judge access:** Provide the verified public frontend URL and backend `/health` URL, or follow the local Neon test path above. Confirm both endpoints before submitting.
 - **Public source repository:** Publish this repository and verify the link in a logged-out browser before submitting.
 - **Demo video:** Upload a video of no more than three minutes to YouTube or Vimeo and add its public URL to the Devpost submission. A local recording is not a substitute for the required hosted link.
 - **Architecture:** Included as [an SVG diagram](architecture/architecture.svg) with [editable Mermaid source](architecture/architecture.mmd).

@@ -2,7 +2,7 @@ export type Role='founder'|'lead'|'employee';
 export type RequestStatus='triage'|'review'|'approved'|'rejected'|'escalated'|'needs_info';
 export type Risk='low'|'medium'|'high';
 export type Mode='gemini_free'|'offline_demo'|'seeded_example';
-export interface User {id:string;organization_id:string;name:string;email:string;role:Role;department:string;avatar_color:string;}
+export interface DemoActor {id:string;organization_id:string;name:string;email:string;role:Role;department:string;avatar_color:string;}
 export interface FirewallRequest {
  id:string;organization_id:string;requester_id:string;assigned_reviewer_id?:string|null;reviewer_name?:string;title:string;body:string;department:string;status:RequestStatus;priority:'low'|'normal'|'urgent';
  created_at:string;updated_at:string;requester_name:string;requester_email:string;run_id?:string;risk?:Risk;confidence?:number;mode?:Mode;

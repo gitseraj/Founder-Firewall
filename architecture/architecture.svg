@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="1120" height="680" viewBox="0 0 1120 680" role="img" aria-labelledby="title desc">
 <title id="title">Founder Firewall system architecture</title>
-<desc id="desc">Employee question flows through Express authentication, deterministic risk guard, Postgres knowledge retrieval, optional free-tier Gemini or non-AI fallback, citation verifier, then an approval gate before a reply appears to employees.</desc>
+<desc id="desc">Employee question flows through synthetic demo actor selection, deterministic risk guard, Postgres knowledge retrieval, optional free-tier Gemini or non-AI fallback, citation verifier, then an approval gate before a reply appears to employees.</desc>
 <defs><marker id="arrow" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0 0L8 4L0 8Z" fill="#90a2be"/></marker><filter id="shadow"><feDropShadow dx="0" dy="5" stdDeviation="9" flood-color="#182747" flood-opacity=".07"/></filter></defs>
 <rect width="1120" height="680" rx="24" fill="#f7f9fd"/>
 <text x="45" y="51" font-family="Arial,sans-serif" font-size="25" font-weight="700" fill="#202d49">Founder Firewall</text>
@@ -13,7 +13,7 @@
 <text x="144" y="211" font-family="Arial" font-size="11" text-anchor="middle" fill="#8297bd">Question submission</text>
 <rect x="290" y="145" width="174" height="93" rx="12" fill="#ebf0ff" stroke="#c5d1f2"/>
 <text x="377" y="173" font-family="Arial" font-size="15" font-weight="700" text-anchor="middle" fill="#304e96">Express API</text>
-<text x="377" y="193" font-family="Arial" font-size="12" text-anchor="middle" fill="#6880b6">JWT · Zod · roles</text>
+<text x="377" y="193" font-family="Arial" font-size="12" text-anchor="middle" fill="#6880b6">Demo actor · Zod · roles</text>
 <text x="377" y="211" font-family="Arial" font-size="11" text-anchor="middle" fill="#8297bd">Persist + audit</text>
 <rect x="524" y="145" width="174" height="93" rx="12" fill="#ebf0ff" stroke="#c5d1f2"/>
 <text x="611" y="173" font-family="Arial" font-size="15" font-weight="700" text-anchor="middle" fill="#304e96">Risk guard</text>

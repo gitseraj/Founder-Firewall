@@ -1,6 +1,6 @@
 import {Request} from 'express';
-export interface DemoUser {id:string;organization_id:string;name:string;email:string;role:'founder'|'lead'|'employee';department:string;avatar_color?:string;}
-export interface AuthedRequest extends Request {user?:DemoUser;}
+export interface DemoActor {id:string;organization_id:string;name:string;email:string;role:'founder'|'lead'|'employee';department:string;avatar_color?:string;}
+export interface DemoActorRequest extends Request {user?:DemoActor;}
 export interface Evidence {id:string;document_id:string;title:string;category?:string;content:string;score:number;}
 export interface AgentOutput {
   summary:string;category:string;risk:'low'|'medium'|'high';confidence:number;
