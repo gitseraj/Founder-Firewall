@@ -8,8 +8,9 @@ import {config} from './config';
 import {pool,query,transaction,uid,addAudit} from './db';
 import {retrieveEvidence,storeDocument} from './retrieval';
 import {runAgent} from './agent';
+import {answerKnowledgeQuestion} from './knowledge-answer';
 import {DemoActorRequest,DemoActor,AgentOutput} from './types';
-const {validateDecision,estimateSavings,sanitizeInput,containsCredential,eligibleForTeamLead,canHumanReview}=require('./policy.js');
+const {validateDecision,estimateSavings,sanitizeInput,containsCredential,eligibleForTeamLead,canHumanReview,requiresHumanReview}=require('./policy.js');
 const app=express();app.disable('x-powered-by');app.set('trust proxy',1);
 app.use(cors({origin:(origin,cb)=>{if(!origin||config.clientOrigins.includes(origin))cb(null,true);else cb(new Error('Origin not permitted'));},allowedHeaders:['Content-Type','X-Demo-Actor-Id'],credentials:false}));
 app.use(express.json({limit:'1mb'}));
@@ -132,9 +133,12 @@ app.post('/api/requests',demoActor,wrap(async(req,res)=>{
  checkRate(`agent:${req.ip}`,8,60000);
  const v=parsed.data,id=uid();const org=req.user!.organization_id;
  if(containsCredential(v.title+' '+v.body))throw fail(400,'Potential API key or private credential detected. Remove secrets and try again.');
+ const sources=await retrieveEvidence(org,`${v.title} ${v.body}`);
+ const output=await runAgent(`${v.title}\n${v.body}`,sources);
+ await applyApprovedRouting(org,`${v.title} ${v.body}`,output);
  await query('INSERT INTO requests(id,organization_id,requester_id,title,body,priority) VALUES($1,$2,$3,$4,$5,$6)',[id,org,req.user!.id,v.title,sanitizeInput(v.body,4000),v.priority]);
  await addAudit(org,req.user!.id,'employee_request_created',{priority:v.priority},id);
- try{const sources=await retrieveEvidence(org,`${v.title} ${v.body}`);const output=await runAgent(`${v.title}\n${v.body}`,sources);await applyApprovedRouting(org,`${v.title} ${v.body}`,output);await saveRun(org,id,output);}catch(e){console.error('Agent processing error:',e);await query('UPDATE requests SET status=$1,updated_at=NOW() WHERE id=$2',['needs_info',id]);await addAudit(org,null,'triage_failed',{reason:'Internal processing error, requires manual follow-up'},id);}
+ await saveRun(org,id,output);
  res.status(201).json({id,notice:'Draft generated or moved to manual follow-up; nothing has been sent or approved automatically.'});
 }));
 app.get('/api/requests/:id',demoActor,wrap(async(req,res)=>{
@@ -207,6 +211,17 @@ app.get('/api/documents/:id',demoActor,wrap(async(req,res)=>{
 app.get('/api/knowledge/search',demoActor,wrap(async(req,res)=>{
  const term=String(req.query.q||'').slice(0,400).trim();if(term.length<3)return res.json({sources:[]});
  const sources=await retrieveEvidence(req.user!.organization_id,term,15);res.json({sources});
+}));
+app.post('/api/knowledge/answer',demoActor,wrap(async(req,res)=>{
+ const parsed=z.object({question:z.string().trim().min(3).max(2500)}).safeParse(req.body);
+ if(!parsed.success)throw fail(400,parsed.error.issues[0].message);
+ const question=sanitizeInput(parsed.data.question,2500);
+ if(containsCredential(question))throw fail(400,'Potential private credential detected. Remove secrets and try again.');
+ checkRate(`agent:${req.ip}`,8,60000);
+ const sources=await retrieveEvidence(req.user!.organization_id,question,6);
+ const answer=await answerKnowledgeQuestion(question,sources);
+ const requiresReview=requiresHumanReview(question);
+ res.json({...answer,requiresReview,reviewNote:requiresReview?'This answer summarizes policy only. A human must review the specific action before it is taken.':null,sources:sources.filter(source=>answer.citations.includes(source.id)).map(source=>({id:source.id,title:source.title,category:source.category||'Company knowledge',excerpt:sanitizeInput(source.content,360)}))});
 }));
 app.post('/api/documents/text',demoActor,leadership,wrap(async(req,res)=>{
  const v=z.object({title:z.string().trim().min(3).max(150),category:z.string().trim().min(2).max(60),content:z.string().trim().min(40).max(160000)}).safeParse(req.body);

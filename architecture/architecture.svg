@@ -1,59 +1,82 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="1120" height="680" viewBox="0 0 1120 680" role="img" aria-labelledby="title desc">
-<title id="title">Founder Firewall system architecture</title>
-<desc id="desc">Employee question flows through synthetic demo actor selection, deterministic risk guard, Postgres knowledge retrieval, optional free-tier Gemini or non-AI fallback, citation verifier, then an approval gate before a reply appears to employees.</desc>
-<defs><marker id="arrow" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0 0L8 4L0 8Z" fill="#90a2be"/></marker><filter id="shadow"><feDropShadow dx="0" dy="5" stdDeviation="9" flood-color="#182747" flood-opacity=".07"/></filter></defs>
-<rect width="1120" height="680" rx="24" fill="#f7f9fd"/>
-<text x="45" y="51" font-family="Arial,sans-serif" font-size="25" font-weight="700" fill="#202d49">Founder Firewall</text>
-<text x="45" y="75" font-family="Arial,sans-serif" font-size="13" fill="#7888a3">Evidence-first interruption triage · React + Express + PostgreSQL · optional free-tier Gemini</text>
-<rect x="38" y="104" width="1044" height="504" rx="18" fill="#fff" stroke="#e1e8f1"/>
-<!-- Boxes main row -->
-<rect x="57" y="145" width="174" height="93" rx="12" fill="#ebf0ff" stroke="#c5d1f2"/>
-<text x="144" y="173" font-family="Arial" font-size="15" font-weight="700" text-anchor="middle" fill="#304e96">Employee portal</text>
-<text x="144" y="193" font-family="Arial" font-size="12" text-anchor="middle" fill="#6880b6">React · Vite</text>
-<text x="144" y="211" font-family="Arial" font-size="11" text-anchor="middle" fill="#8297bd">Question submission</text>
-<rect x="290" y="145" width="174" height="93" rx="12" fill="#ebf0ff" stroke="#c5d1f2"/>
-<text x="377" y="173" font-family="Arial" font-size="15" font-weight="700" text-anchor="middle" fill="#304e96">Express API</text>
-<text x="377" y="193" font-family="Arial" font-size="12" text-anchor="middle" fill="#6880b6">Demo actor · Zod · roles</text>
-<text x="377" y="211" font-family="Arial" font-size="11" text-anchor="middle" fill="#8297bd">Persist + audit</text>
-<rect x="524" y="145" width="174" height="93" rx="12" fill="#ebf0ff" stroke="#c5d1f2"/>
-<text x="611" y="173" font-family="Arial" font-size="15" font-weight="700" text-anchor="middle" fill="#304e96">Risk guard</text>
-<text x="611" y="193" font-family="Arial" font-size="12" text-anchor="middle" fill="#6880b6">Deterministic</text>
-<text x="611" y="211" font-family="Arial" font-size="11" text-anchor="middle" fill="#8297bd">Can't be downgraded</text>
-<rect x="757" y="145" width="298" height="93" rx="12" fill="#ebf0ff" stroke="#c5d1f2"/>
-<text x="906" y="173" font-family="Arial" font-size="15" font-weight="700" text-anchor="middle" fill="#304e96">Retrieve company evidence</text>
-<text x="906" y="193" font-family="Arial" font-size="12" text-anchor="middle" fill="#6880b6">PostgreSQL FTS + lexical re-ranking</text>
-<text x="906" y="211" font-family="Arial" font-size="11" text-anchor="middle" fill="#8297bd">Organization-scoped indexed passages</text>
-<path d="M232 191H285 M465 191H519 M699 191H752" stroke="#90a2be" stroke-width="2.2" fill="none" marker-end="url(#arrow)"/>
-<!-- middle paths -->
-<path d="M906 238V277H783V298" stroke="#90a2be" stroke-width="2.2" fill="none" marker-end="url(#arrow)"/>
-<path d="M906 277H1022V298" stroke="#90a2be" stroke-width="2.2" fill="none" marker-end="url(#arrow)"/>
-<text x="733" y="283" font-size="10" font-family="Arial" fill="#7388a9">KEY PRESENT</text>
-<text x="971" y="283" font-size="10" font-family="Arial" fill="#7388a9">NO KEY / ERROR</text>
-<rect x="679" y="298" width="213" height="85" rx="12" fill="#fff3e6" stroke="#e9c89e"/>
-<text x="785" y="327" font-family="Arial" font-size="14" font-weight="700" text-anchor="middle" fill="#94672d">Gemini free tier</text>
-<text x="785" y="347" font-family="Arial" font-size="11" text-anchor="middle" fill="#ae8955">JSON draft + challenge</text>
-<text x="785" y="364" font-family="Arial" font-size="11" text-anchor="middle" fill="#ae8955">Real model call, logged</text>
-<rect x="917" y="298" width="142" height="85" rx="12" fill="#fff3e6" stroke="#e9c89e"/>
-<text x="988" y="327" font-family="Arial" font-size="13" font-weight="700" text-anchor="middle" fill="#94672d">Offline demo</text>
-<text x="988" y="348" font-family="Arial" font-size="10" text-anchor="middle" fill="#ae8955">No model call</text>
-<text x="988" y="364" font-family="Arial" font-size="10" text-anchor="middle" fill="#ae8955">Clearly labeled</text>
-<path d="M785 384V415H610V431 M988 384V415H610" stroke="#90a2be" stroke-width="2.2" fill="none" marker-end="url(#arrow)"/>
-<rect x="463" y="433" width="294" height="82" rx="12" fill="#ebf0ff" stroke="#c5d1f2"/>
-<text x="610" y="460" font-family="Arial" font-size="14" font-weight="700" text-anchor="middle" fill="#304e96">Verify citations + routing</text>
-<text x="610" y="480" font-family="Arial" font-size="11" text-anchor="middle" fill="#6880b6">Source-ID validator · risk override</text>
-<text x="610" y="495" font-family="Arial" font-size="11" text-anchor="middle" fill="#6880b6">Low risk → team lead; others → founder</text>
-<path d="M463 475H414" stroke="#90a2be" stroke-width="2.2" fill="none" marker-end="url(#arrow)"/>
-<rect x="181" y="433" width="230" height="82" rx="12" fill="#e8f8ef" stroke="#b8e5ce"/>
-<text x="296" y="460" font-family="Arial" font-size="14" font-weight="700" text-anchor="middle" fill="#257252">Human approval gate</text>
-<text x="296" y="481" font-family="Arial" font-size="11" text-anchor="middle" fill="#458f6c">View sources · challenge · edit</text>
-<text x="296" y="496" font-family="Arial" font-size="11" text-anchor="middle" fill="#458f6c">Approve, reject or escalate</text>
-<path d="M296 433V400H144V384" stroke="#90a2be" stroke-width="2.2" fill="none" marker-end="url(#arrow)"/>
-<rect x="57" y="299" width="174" height="86" rx="12" fill="#e8f8ef" stroke="#b8e5ce"/>
-<text x="144" y="328" font-family="Arial" font-size="14" font-weight="700" text-anchor="middle" fill="#257252">Approved reply</text>
-<text x="144" y="349" font-family="Arial" font-size="11" text-anchor="middle" fill="#458f6c">Employee sees only</text>
-<text x="144" y="366" font-family="Arial" font-size="11" text-anchor="middle" fill="#458f6c">human-edited final result</text>
-<rect x="305" y="550" width="504" height="38" rx="9" fill="#f0f3f8" stroke="#e0e6ef"/>
-<text x="557" y="574" font-family="Arial" font-size="12" text-anchor="middle" fill="#7787a1">PostgreSQL stores: users · documents · chunks · runs · decisions · audit trail</text>
-<path d="M610 515V549" stroke="#b7c3d5" stroke-dasharray="5 5" stroke-width="1.5"/>
-<text x="56" y="643" font-family="Arial" font-size="12" fill="#8493a8">Blue = deterministic system   ·   Gold = model or clearly labeled fallback   ·   Green = human-approved release</text>
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="700" viewBox="0 0 1200 700" role="img" aria-labelledby="title desc">
+<title id="title">Founder Firewall two-path workflow</title>
+<desc id="desc">Factual questions use database retrieval and Gemini to return cited informational answers without approval tickets. Action requests use risk checks and Gemini analysis before a human review checkpoint.</desc>
+<defs>
+ <marker id="arrow" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0 0L8 4L0 8Z" fill="#91a2bc"/></marker>
+ <filter id="shadow"><feDropShadow dx="0" dy="4" stdDeviation="7" flood-color="#182747" flood-opacity=".07"/></filter>
+ <style>
+  .title{font:700 28px Arial,sans-serif;fill:#202d49}.subtitle{font:13px Arial,sans-serif;fill:#74839d}
+  .lane{font:700 11px Arial,sans-serif;letter-spacing:1.5px;fill:#7182bb}
+  .heading{font:700 14px Arial,sans-serif;fill:#2c416e}.body{font:11px Arial,sans-serif;fill:#71809a}
+  .small{font:10px Arial,sans-serif;fill:#8996aa}.box{filter:url(#shadow)}
+ </style>
+</defs>
+<rect width="1200" height="700" rx="24" fill="#f7f9fd"/>
+<text x="48" y="52" class="title">Founder Firewall</text>
+<text x="48" y="77" class="subtitle">Database-grounded answers for information · Human checkpoints for decisions</text>
+<rect x="34" y="103" width="1132" height="259" rx="18" fill="#fff" stroke="#e2e8f1"/>
+<text x="58" y="132" class="lane">FACTUAL KNOWLEDGE QUESTION · NO APPROVAL TICKET</text>
+
+<rect x="58" y="158" width="235" height="126" rx="13" fill="#edf1ff" stroke="#cbd5f4" class="box"/>
+<text x="175" y="190" text-anchor="middle" class="heading">Employee asks</text>
+<text x="175" y="214" text-anchor="middle" class="body">A question about company</text>
+<text x="175" y="232" text-anchor="middle" class="body">policy or documented guidance</text>
+<text x="175" y="263" text-anchor="middle" class="small">Synthetic demo actor · React</text>
+
+<rect x="344" y="158" width="235" height="126" rx="13" fill="#edf1ff" stroke="#cbd5f4" class="box"/>
+<text x="461" y="190" text-anchor="middle" class="heading">Search PostgreSQL</text>
+<text x="461" y="214" text-anchor="middle" class="body">Full-text + lexical ranking</text>
+<text x="461" y="232" text-anchor="middle" class="body">Up to 6 org-scoped source chunks</text>
+<text x="461" y="263" text-anchor="middle" class="small">No matching source? Abstain.</text>
+
+<rect x="630" y="158" width="235" height="126" rx="13" fill="#fff5e8" stroke="#edd7b7" class="box"/>
+<text x="747" y="190" text-anchor="middle" class="heading">Gemini free tier</text>
+<text x="747" y="214" text-anchor="middle" class="body">Answers only from retrieved</text>
+<text x="747" y="232" text-anchor="middle" class="body">company knowledge</text>
+<text x="747" y="263" text-anchor="middle" class="small">Citations verified by the API</text>
+
+<rect x="916" y="158" width="235" height="126" rx="13" fill="#eaf8f1" stroke="#c8e8d8" class="box"/>
+<text x="1033" y="190" text-anchor="middle" class="heading">Direct answer</text>
+<text x="1033" y="214" text-anchor="middle" class="body">Answer + cited source excerpts</text>
+<text x="1033" y="232" text-anchor="middle" class="body">Informational, never authorization</text>
+<text x="1033" y="263" text-anchor="middle" class="small">No request or review row created</text>
+
+<path d="M294 221H338 M580 221H624 M866 221H910" stroke="#91a2bc" stroke-width="2" fill="none" marker-end="url(#arrow)"/>
+<text x="600" y="328" text-anchor="middle" class="small">Unsupported citations become an abstention · AI provider failures are reported, not disguised as AI answers</text>
+
+<rect x="34" y="382" width="1132" height="278" rx="18" fill="#fff" stroke="#e2e8f1"/>
+<text x="58" y="412" class="lane">ACTION, EXCEPTION, OR APPROVAL · HUMAN DECISION REQUIRED</text>
+
+<rect x="55" y="438" width="195" height="128" rx="13" fill="#edf1ff" stroke="#cbd5f4" class="box"/>
+<text x="152" y="472" text-anchor="middle" class="heading">Decision request</text>
+<text x="152" y="496" text-anchor="middle" class="body">Employee explicitly asks</text>
+<text x="152" y="514" text-anchor="middle" class="body">for an action or exception</text>
+<text x="152" y="545" text-anchor="middle" class="small">Saved after analysis succeeds</text>
+
+<rect x="282" y="438" width="195" height="128" rx="13" fill="#edf1ff" stroke="#cbd5f4" class="box"/>
+<text x="379" y="472" text-anchor="middle" class="heading">Risk + evidence</text>
+<text x="379" y="496" text-anchor="middle" class="body">Deterministic risk floor</text>
+<text x="379" y="514" text-anchor="middle" class="body">PostgreSQL retrieval</text>
+<text x="379" y="545" text-anchor="middle" class="small">Risk cannot be downgraded</text>
+
+<rect x="509" y="438" width="195" height="128" rx="13" fill="#fff5e8" stroke="#edd7b7" class="box"/>
+<text x="606" y="472" text-anchor="middle" class="heading">Gemini analysis</text>
+<text x="606" y="496" text-anchor="middle" class="body">Draft + citations +</text>
+<text x="606" y="514" text-anchor="middle" class="body">counterargument + uncertainty</text>
+<text x="606" y="545" text-anchor="middle" class="small">No action is executed</text>
+
+<rect x="736" y="438" width="195" height="128" rx="13" fill="#eaf8f1" stroke="#c8e8d8" class="box"/>
+<text x="833" y="472" text-anchor="middle" class="heading">Human review</text>
+<text x="833" y="496" text-anchor="middle" class="body">Authorized lead or founder</text>
+<text x="833" y="514" text-anchor="middle" class="body">checks sources and decides</text>
+<text x="833" y="545" text-anchor="middle" class="small">Challenge · edit · approve · reject</text>
+
+<rect x="963" y="438" width="195" height="128" rx="13" fill="#eaf8f1" stroke="#c8e8d8" class="box"/>
+<text x="1060" y="472" text-anchor="middle" class="heading">Audited outcome</text>
+<text x="1060" y="496" text-anchor="middle" class="body">Only human-approved replies</text>
+<text x="1060" y="514" text-anchor="middle" class="body">are shown as final decisions</text>
+<text x="1060" y="545" text-anchor="middle" class="small">No email, payment, or access action</text>
+
+<path d="M251 502H276 M478 502H503 M705 502H730 M932 502H957" stroke="#91a2bc" stroke-width="2" fill="none" marker-end="url(#arrow)"/>
+<text x="600" y="619" text-anchor="middle" class="small">Tenant-scoped PostgreSQL · exact citation-ID verification · synthetic data only · public personas are not authentication</text>
 </svg>

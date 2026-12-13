@@ -7,7 +7,7 @@
 
 **Competition:** AI Agents for Founders Challenge — HETIC 2026 (Devpost)
 
-**Business task:** Reduce the founder's repeated internal policy/approval interruptions. An employee asks a question; the system retrieves company knowledge, prepares a sourced response and a counterargument, suggests the responsible owner, and **always pauses for human approval**. Low-risk, source-grounded questions go to the relevant team lead; sensitive, uncertain or unsupported cases stay with the founder.
+**Business task:** Reduce the founder's repeated internal policy/approval interruptions. A factual question is answered directly from cited company knowledge; an exception or consequential action becomes a separate decision request for human review. The AI never approves, promises, or acts on a person's behalf.
 
 The demo is fictional. **Northstar Labs, all employees, questions, policies, approval durations, and revenues are synthetic.** Runtime AI calls are clearly labeled separately from seeded cases and offline fallbacks.
 
@@ -24,8 +24,9 @@ The demo is fictional. **Northstar Labs, all employees, questions, policies, app
 
 ## What works
 
-- **Employee:** enter the public demo as a synthetic employee, submit a detailed question, track its status, view *only* the human-approved final response.
-- **Triage:** deterministic safety check → PostgreSQL document search → optional real Gemini free-tier reasoning → citation-ID validation → risk-aware team-lead / founder routing → mandatory human approval queue.
+- **Employee:** ask a factual policy question and receive a direct, cited AI answer without creating an approval ticket; explicitly submit a separate decision request when an action or exception needs authorization.
+- **Knowledge answers:** retrieve relevant PostgreSQL document chunks → Gemini free-tier answer using only those sources → server verifies citation IDs → show the answer, source excerpts, and any human-review warning. No evidence means no generated answer.
+- **Decision triage:** deterministic safety check → PostgreSQL document search → Gemini free-tier reasoning → citation-ID validation → risk-aware team-lead / founder routing → human approval queue.
 - **Team lead:** review assigned, low-risk, source-grounded questions for their department (cannot approve higher-risk cases or their own question).
 - **Founder:** handle high-risk, medium-risk or unsupported requests, and override any pending low-risk case; review an original question, grounded policy excerpts, candid uncertainty, evidence references, an alternative view, and a hard question for the human. Challenge Gemini with new context, edit/approve/reject/escalate/request more information.
 - **Decision safeguards:** immutable run revisions; server-side review confirmation; rationale required for high-risk and unsupported decisions; stale run IDs blocked; database-validated demo actor and synthetic-organization checks; internal-only approval (no automatic email, Slack, payment, or contract actions).
@@ -38,7 +39,7 @@ The demo is fictional. **Northstar Labs, all employees, questions, policies, app
 
 ## Get started (local, free)
 
-**Prerequisites:** Node.js 20+ and npm, plus a PostgreSQL database. Neon is supported; installing PostgreSQL locally is not required. A free-tier Gemini API key from [Google AI Studio](https://aistudio.google.com/app/apikey) is optional. Do not enable paid billing on the runtime key used for the challenge.
+**Prerequisites:** Node.js 20+ and npm, plus a PostgreSQL database. Neon is supported; installing PostgreSQL locally is not required. A free-tier Gemini API key from [Google AI Studio](https://aistudio.google.com/app/apikey) is required for direct AI answers and recommended for decision analysis. Do not enable paid billing on the runtime key used for the challenge.
 
 ```bash
 # 1. Unzip and enter the project
@@ -57,7 +58,7 @@ cp .env.example .env
 # Keep database and Gemini credentials private; never commit .env.
 # Set DEMO_MODE=true for the intentionally public synthetic workspaces.
 # For real AI runs, set GEMINI_API_KEY in .env (free-tier account only).
-# If omitted, the project explicitly shows OFFLINE DEMO, not real AI.
+# Direct knowledge answers require this key; local decision requests without it use a labeled non-AI fallback.
 
 # 5. Create tables and synthetic team/docs/cases in the selected database
 #    Only do this on a database/branch dedicated to this app's test data.
@@ -78,7 +79,7 @@ Judges can run the app locally with Node.js and npm and use a hosted PostgreSQL 
 
 Do not publish or share the project owner's Neon connection string, and do not point the seed commands at a production or shared database. Each tester should use an isolated database/branch they control. Neon free-plan availability and limits are subject to the provider's current terms.
 
-Use the in-app workspace selector to switch between the synthetic founder, employee, and team-lead personas and follow the employee question → evidence-backed review → human approval workflow. The optional Gemini API key enables real model calls on its free tier. **Without that key, seeded cases and deterministic fallbacks are not AI runs**; the interface labels them accordingly. Do not use real employee, customer, or confidential company data with the demo.
+Use the in-app workspace selector to switch between the synthetic founder, employee, and team-lead personas. In **Ask Firewall**, choose **Get an answer** for a factual question grounded in indexed company documents; this does not create a review ticket. Choose **Request a decision** for an action, exception, or approval that needs a human. The Gemini key enables real model calls on its free tier. **Without that key, direct AI answers are unavailable;** seeded cases and any local deterministic fallbacks are not AI runs. Do not use real employee, customer, or confidential company data with the demo.
 
 Anyone can switch demo roles. The actor selector is not authentication and provides no security boundary. Keep database URLs and model keys in `.env` or Render environment settings only; never commit them.
 
@@ -88,7 +89,7 @@ Open the app directly—there is no login screen. Use the top navigation to swit
 
 ### Demonstrate a full run
 
-1. Select **Employee**; visit **Ask Firewall**, choose the refund example and submit. It will stay under review.
+1. Select **Employee**; visit **Ask Firewall** in **Request a decision** mode, choose the refund example, and submit. It will stay under review.
 2. Select **Founder**; visit **Approval inbox**, open the newest request.
 3. Read the retrieved policy passage under **Evidence Trail**, examine **What might be wrong?** and check the human review confirmation.
 4. To show the critical-thinking checkpoint, type a founder objection into **Challenge the AI's reasoning**. With a free Gemini key, this makes another real model call; without a key it produces a **labeled deterministic fallback**.
@@ -96,15 +97,15 @@ Open the app directly—there is no login screen. Use the top navigation to swit
 6. Select **Employee** again; view only the approved final response. No external message was sent.
 7. In the founder view, open **Impact & insights** and **Delegation rules** to discuss estimated time savings and the 48-hour dependency map.
 
-### Show the founder interruption reduction (second workflow)
+### Show direct answers and founder interruption reduction (second workflow)
 
-1. Select **Employee** (Maya) and ask a routine **remote work / handbook** question.
-2. With a low-risk, source-grounded analysis, the case is assigned to **Nina, People Lead** (`peoplelead@northstar.demo`). Higher-risk and unsupported requests always route to the founder. The Gemini model may conservatively raise risk, which correctly returns the request to the founder.
-3. Select **Team Lead** (Nina), open **Team review queue**, verify the exact handbook citation, and approve or edit the internal reply.
-4. Switch back to **Employee** to see only the approved answer. In the founder overview, this routine lead-owned case will not count against the **founder's pending decision queue**.
-5. Select **Founder** and compare this low-risk case against a **22% discount or customer data exposure request**, which cannot be delegated under the safety guard.
+1. Select **Employee** (Maya), leave **Get an answer** selected, and ask a routine **remote work / handbook** question. Gemini answers from the indexed policy and shows its source; no approval ticket is created.
+2. Ask whether a specific discount or refund can be offered. The answer remains informational and displays a human-review warning. Switch to **Request a decision** when authorization is needed.
+3. Submit the decision request; a low-risk, source-grounded case may route to **Nina, People Lead** (`peoplelead@northstar.demo`). Higher-risk and unsupported requests stay with the founder.
+4. Select **Team Lead** (Nina), open **Team review queue**, verify the exact handbook citation, and approve or edit the requested decision.
+5. Switch back to **Employee** to see the final human-reviewed reply. The earlier factual Q&A remains outside the approval queue.
 
-Both workflows intentionally require a human checkpoint; there is never an unreviewed employee-facing response.
+Factual knowledge answers are not approvals. Any consequential action or exception still requires a human decision.
 
 ### Development commands
 
@@ -122,7 +123,7 @@ Both workflows intentionally require a human checkpoint; there is never an unrev
 
 ### Environment variables
 
-See [`.env.example`](.env.example). `DATABASE_URL`, optional `DIRECT_DATABASE_URL`, `GEMINI_API_KEY`, and `DEMO_MODE` belong on the backend only. `GEMINI_API_KEY` is optional for offline exploration but required for a real Gemini run. For a separate production frontend, set `VITE_API_URL` in the static site's **build-time** environment. Never put secrets in `VITE_` variables.
+See [`.env.example`](.env.example). `DATABASE_URL`, optional `DIRECT_DATABASE_URL`, `GEMINI_API_KEY`, and `DEMO_MODE` belong on the backend only. `GEMINI_API_KEY` is required in production for AI-backed answers. For a separate production frontend, set `VITE_API_URL` in the static site's **build-time** environment. Never put secrets in `VITE_` variables.
 
 ### Deploy and test at no cost
 
@@ -136,7 +137,7 @@ The repository's [`render.yaml`](render.yaml) describes two services. The same s
 - Build command: `npm ci --include=dev && npm run build -w apps/api`
 - Start command: `npm run db:init && npm run db:seed && npm run start -w apps/api`
 - Health check: `/health` (does not require PostgreSQL)
-- Environment: `NODE_ENV=production`, `DEMO_MODE=true`, `DATABASE_URL` (Neon pooled URL), `CLIENT_ORIGIN` (exact frontend origin), `GEMINI_MODEL=gemini-2.5-flash-lite`; `DIRECT_DATABASE_URL` and `GEMINI_API_KEY` are optional.
+- Environment: `NODE_ENV=production`, `DEMO_MODE=true`, `DATABASE_URL` (Neon pooled URL), `CLIENT_ORIGIN` (exact frontend origin), `GEMINI_API_KEY` (Google AI Studio free-tier key), `GEMINI_MODEL=gemini-2.5-flash-lite`; `DIRECT_DATABASE_URL` is optional.
 
 **Frontend Static Site**
 
@@ -169,7 +170,8 @@ founder-firewall/
 │   ├── api/
 │   │   ├── src/
 │   │   │   ├── server.ts       # Express API; demo actors, docs, decisions, analytics
-│   │   │   ├── agent.ts        # Gemini free-tier prompt, JSON validation, fallback
+│   │   │   ├── agent.ts        # Decision-analysis Gemini prompt and local fallback
+│   │   │   ├── knowledge-answer.ts # Source-grounded direct answers and citation verification
 │   │   │   ├── retrieval.ts    # PostgreSQL RAG and indexed documents
 │   │   │   ├── schema.sql      # PostgreSQL schema
 │   │   │   ├── seed.ts         # Synthetic company and example workflows
@@ -223,6 +225,6 @@ The event requires **teams of 2–4 currently enrolled higher-education students
 
 ## AI-assisted development declaration
 
-This prototype was developed with assistance from OpenAI's ChatGPT for architecture, code, tests, documentation, and UI drafting. The **application runtime does not use an OpenAI model**. The only optional runtime LLM is free-tier Google Gemini. List any other tools or models used by your team in the final Devpost disclosure.
+This prototype was developed with assistance from OpenAI's ChatGPT for architecture, code, tests, documentation, and UI drafting. The **application runtime does not use an OpenAI model**. The only runtime LLM is free-tier Google Gemini. List any other tools or models used by your team in the final Devpost disclosure.
 
 MIT licensed; see `LICENSE`.

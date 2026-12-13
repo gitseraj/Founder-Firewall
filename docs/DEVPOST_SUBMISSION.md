@@ -14,7 +14,7 @@ As a small company grows, employees repeatedly ask the founder questions already
 
 ## What it does
 
-Founder Firewall is an evidence-first AI assistant for one concrete workflow: **triaging an employee's operational question into a reviewable decision brief**. The employee enters a question. The agent searches company documents, retrieves exact excerpts, proposes an answer and owner, tests that proposal with an explicit counterargument, and prepares a human decision. Source-backed low-risk questions route to an assigned departmental team lead, while medium/high-risk or unsupported cases go to the founder. The authorized reviewer can inspect sources, challenge the agent, edit the reply, approve it, or escalate it. Only the **human-approved** response becomes visible to the employee.
+Founder Firewall is an evidence-first AI assistant for internal company knowledge and decisions. **Get an answer** searches company documents and uses Gemini to return a direct, cited informational answer when evidence exists; it does not create an approval ticket. **Request a decision** is a separate workflow for actions and exceptions: the agent retrieves excerpts, drafts a response and owner, and highlights uncertainty and counterarguments. Source-backed low-risk requests can route to an assigned departmental team lead, while higher-risk or unsupported decisions go to the founder. The authorized reviewer can inspect sources, challenge the agent, edit the reply, approve it, or escalate it. Only a **human-approved decision reply** becomes a final response.
 
 The differentiated companion view, **FounderFreeDay**, maps repeated questions by department and lets founders write advisory delegation rules for future routing. It tests whether the company can handle routine decisions while a founder is offline.
 
@@ -24,7 +24,7 @@ The differentiated companion view, **FounderFreeDay**, maps repeated questions b
 - Node.js + Express + TypeScript API with schema-validated endpoints
 - PostgreSQL 16 for organization-scoped users, policies, searchable chunks, case history and audit events
 - Google **free-tier** Gemini 2.5 Flash-Lite for reasoning; server-only API key
-- Deterministic retrieval, citation verification and risk floors, plus clear no-model fallback
+- PostgreSQL retrieval, Gemini-grounded answers, citation verification and deterministic risk floors
 - Explicit human checkpoint with evidence review, alternate perspective, reasoned decisions and revision history
 
 We built a fictional company (Northstar Labs) with synthetic policy files, realistic questions, example decisions and a zero-cost local PostgreSQL setup.
@@ -35,19 +35,19 @@ The agent reduces the time needed to find the right document, interpret a policy
 
 ## Human judgment by design — 20%
 
-A response is never auto-approved. The assigned human reviewer sees the original question, evidence, a counterargument and a challenge question. Routine low-risk, source-backed questions can reach a team lead, while higher-risk or unsupported questions reach the founder. They can question the model and force a new analysis revision. Approvals require explicit confirmation that the evidence/uncertainty was reviewed, and high-risk or unsupported approvals require a written rationale. The backend validates these requirements and logs the action.
+Factual knowledge answers are informational and cannot authorize an action. Consequential decisions are never auto-approved: the assigned human reviewer sees the original question, evidence, a counterargument and a challenge question. Routine low-risk, source-backed decisions can reach a team lead, while higher-risk or unsupported requests reach the founder. Reviewers can question the model and force a new analysis revision. Approvals require explicit confirmation that evidence and uncertainty were reviewed, and high-risk or unsupported approvals require a written rationale. The backend validates these requirements and logs the action.
 
 ## Agent design & reliability — 20%
 
-The workflow is: classify → retrieve → compose → verify → route → human checkpoint. It uses a deterministic policy floor so model output cannot reduce the risk of payments or data disclosure. It checks every cited chunk ID. Missing evidence results in a cautious escalation and low confidence. Free-tier API failures fall back to **clearly labeled non-AI** evidence extracts rather than silently fabricate successful AI output.
+The knowledge-answer workflow is: retrieve → Gemini answer → verify citations → show the informational answer. No relevant evidence means an abstention and no model call. The decision workflow is: classify → retrieve → compose → verify → route → human checkpoint. A deterministic policy floor prevents model output from lowering risk. Production model failures are reported explicitly rather than shown as successful AI output.
 
 ## Frugality & accessibility — 15%
 
-No paid runtime models, embeddings, vector databases or subscriptions. PostgreSQL full-text search and native JavaScript guards are free. Gemini calls are limited to typically one free-tier inference per question, with usage logged. Anyone with Node, local PostgreSQL and a free-tier Gemini API key can reproduce the demo. The workspace can be explored without a key, but those offline examples are **not AI runs**.
+No paid runtime models, embeddings, vector databases or subscriptions. PostgreSQL full-text search and native JavaScript guards are free. Gemini calls are limited to typically one free-tier inference per question. Anyone with Node, local PostgreSQL and a free-tier Gemini API key can reproduce AI answers. The workspace can be explored locally without a key, but deterministic approval-workflow examples are **not AI runs**.
 
 ## User experience — 10%
 
-Separate employee and founder experiences, a source viewer, editable approval workspace, minimal onboarding, delegation map and clear operational metrics. The key 3-minute demo is a routine question routed to a team lead, a sensitive one routed to the founder, a source-backed challenge and human approval, then the employee viewing only the final approved response.
+Separate employee and founder experiences, direct sourced answers, a source viewer, editable approval workspace, delegation map and clear operational metrics. The key 3-minute demo shows a routine policy question answered directly from the database, then a consequential request routed to a human reviewer.
 
 ## Documentation & responsible AI — 10%
 

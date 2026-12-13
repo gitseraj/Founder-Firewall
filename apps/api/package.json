@@ -9,7 +9,7 @@
     "start": "node dist/server.js",
     "db:init": "tsx src/setup.ts",
     "db:seed": "tsx src/seed.ts",
-    "test": "node --test src/__tests__/*.test.cjs && tsx --test src/__tests__/health.test.ts"
+    "test": "node --test src/__tests__/*.test.cjs && tsx --test src/__tests__/health.test.ts src/__tests__/knowledge-answer.test.ts"
   },
   "dependencies": {
     "cors": "^2.8.5",

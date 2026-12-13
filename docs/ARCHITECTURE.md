@@ -4,24 +4,33 @@ See the [SVG architecture diagram](../architecture/architecture.svg) or the edit
 
 ## Business workflow
 
-1. A visitor selects a synthetic employee persona in the public workspace switcher and submits an operational question.
-2. Express validates the selected actor ID against the seeded Northstar Labs organization, validates the title/question, stores the request in PostgreSQL and adds an audit event.
-3. A pure JavaScript risk guard categorizes sensitive actions (payments, contracts, customer data, etc.). This floor cannot be lowered by an AI answer.
-4. PostgreSQL full-text search retrieves policy chunks from the same `organization_id`. JavaScript lexical scoring filters/re-ranks the candidates.
-5. If the server has a **free-tier Gemini key**, one Gemini request proposes a draft, policy citations, uncertainty and counterargument. If not, an **explicitly labeled deterministic fallback** provides only a source excerpt and a cautious escalation recommendation.
-6. Source IDs are checked against the exact retrieved chunk IDs. Model-generated citation IDs not in the set are removed. Unsupported answers have confidence capped at 20 and require escalation.
-7. Approved routing rules may influence the **suggested** owner but never grant autonomy. Separately, a deterministic permission guard can assign **low-risk, source-grounded** cases to a real lead in the matching department; all other cases remain with the founder.
-8. A new `agent_runs` revision is committed, and request status becomes `review`.
-9. The assigned team lead or founder opens the approval inbox, inspects evidence and challenges, edits or records a final human decision. The server enforces reviewer role, assignment, low-risk source grounding, and no self-review for leads. High-risk/unsupported approvals can only be made by the founder with written rationale.
-10. The employee portal only returns the final **human-approved** reply. No external email, Slack message, payout or access change is executed.
+The employee chooses between two intents. A factual lookup should not become an approval ticket.
+
+**Get an answer**
+
+1. Express validates the synthetic actor, question, rate limit, and secret patterns.
+2. PostgreSQL full-text search and lexical re-ranking retrieve up to six relevant chunks scoped to the synthetic organization.
+3. If there is no evidence, the API abstains without calling Gemini. With evidence, Gemini receives only the question and retrieved chunks and is instructed to answer factually, cite exact source IDs, and never authorize actions.
+4. The server validates every citation against the exact retrieved IDs. An unsupported model response is replaced by an explicit abstention; no request or approval row is created.
+5. The employee sees the answer and source excerpts immediately. Consequential actions are labeled informational and directed to the separate human-decision workflow.
+
+**Request a decision**
+
+1. Express validates the synthetic actor, title, question, risk inputs, and rate limit.
+2. PostgreSQL retrieves evidence, then Gemini prepares a draft, citations, uncertainty, and counterargument. Production requires the free-tier key; provider failures are surfaced and do not persist a misleading request.
+3. Deterministic risk checks can raise but never lower model risk. Citation IDs are verified; unsupported answers are not treated as grounded.
+4. Approved routing rules may influence the **suggested** owner but never grant autonomy. A deterministic permission guard can assign low-risk, source-grounded cases to an authorized lead in the matching department; other cases stay with the founder.
+5. Only after analysis succeeds is the request stored, an `agent_runs` revision committed, and its status set to `review`.
+6. The assigned team lead or founder inspects evidence, challenges, edits, and records the final decision. The server enforces reviewer role, assignment, low-risk grounding, and no self-review for leads. High-risk/unsupported approvals require founder rationale.
+7. The employee sees the final human-approved reply. No external email, Slack message, payout, or access change is executed.
 
 ## Trust boundaries
 
 - **React browser:** role-specific UI; sends the selected synthetic actor ID in `X-Demo-Actor-Id`. Never has Gemini or Neon secrets. This actor selector is public and is not authentication.
 - **Express API:** looks up the actor by ID inside the fixed synthetic organization, validates input with Zod, enforces workflow rules and stores the selected actor on review/audit records. Public role selection does not protect data.
 - **PostgreSQL:** central source of truth for users, documents, chunks, requests, revisions, human decisions, routing rules and audit events. Analytics explicitly counts reviewed lead-owned requests as founder interruptions avoided.
-- **Gemini API:** receives question and a maximum of six retrieved knowledge excerpts only when configured. Free-tier provider may use inputs for product improvement; use synthetic data.
-- **Human:** the final authority for any release or critical business decision. The browser's UI checkbox is also enforced by the server.
+- **Gemini API:** receives a question and a maximum of six retrieved knowledge excerpts. Production requires a free-tier key. The provider may use inputs for product improvement; use synthetic data.
+- **Human:** the final authority for any action, approval, or exception. Factual answers are informational and cannot authorize a decision.
 
 ## Relational model
 
@@ -45,7 +54,7 @@ organizations
 - `approve` / `edit` decisions are transactionally guarded with `SELECT ... FOR UPDATE` and check the latest `runId` and `status=review`.
 - `organization_id` in every tenant operation is taken from the server-validated demo actor record, constrained to the fixed synthetic organization.
 - Employee details APIs return **no pending agent drafts or sensitive founder rationale**.
-- Gemini failures use a clearly labeled no-model fallback, not fabricated success.
+- Direct-answer responses with no citations are replaced by abstentions. Gemini failures are explicit in production; local approval-workflow fallbacks are labeled `offline_demo`.
 - No third-party external side-effect API routes exist.
 
 ## Why not LangGraph or paid embeddings?

@@ -15,9 +15,10 @@ Do not report these external integration checks as passed until run in the confi
 
 ## Manual verification
 
-1. Configure `DATABASE_URL`, optional `DIRECT_DATABASE_URL`, `CLIENT_ORIGIN`, and `DEMO_MODE=true` on the API. Add `GEMINI_API_KEY` only if a real free-tier Gemini call is wanted.
+1. Configure `DATABASE_URL`, optional `DIRECT_DATABASE_URL`, `CLIENT_ORIGIN`, `DEMO_MODE=true`, and `GEMINI_API_KEY` on the API. Production startup requires the key for AI-backed answers.
 2. Run `npm run db:init`, then `npm run db:seed`; the seed exits without duplicating an existing Northstar Labs organization.
 3. Start the API and frontend. Verify `/health`, `/api/health`, and `/api/demo/actors`.
-4. Open the frontend, switch Employee → Team Lead → Founder, submit a routine question, review the evidence as a lead, then confirm a high-risk question remains at the founder checkpoint.
-5. Verify the employee persona sees only an approved final response. Remember that anyone can change roles; never use real data.
+4. Open the landing page, enter the workspace, switch Employee → Team Lead → Founder, get a sourced answer to a factual question, and confirm it creates no approval request.
+5. Submit an action/exception in **Request a decision**, review the evidence as an authorized human, and verify only the approved final decision reply is shown. Remember that anyone can change roles; never use real data.
 6. For Render, deploy the API and static frontend separately, set the exact frontend origin in backend `CLIENT_ORIGIN`, and configure frontend `VITE_API_URL` to the backend URL.
+7. Test a factual question in **Get an answer** mode: it should return a Gemini answer with verified database citations and create no approval request. Test an action in **Request a decision** mode to verify the human-review workflow remains separate.

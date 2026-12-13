@@ -68,7 +68,8 @@ export async function runAgent(question:string,sources:Evidence[],feedback?:stri
       mode:'gemini_free',model:config.geminiModel,inputTokens:Number(response.usage.promptTokenCount)||0,outputTokens: Number(response.usage.candidatesTokenCount)||0,
       processingMs:Date.now()-start,steps:[...steps,{stage:'Compose',status:'done',detail:'Gemini free-tier generated a draft, counterargument, and decision question.'},{stage:'Verify',status:'done',detail:`Checked citation IDs; policy risk override applied. ${grounded?'Grounded':'Unsupported'} answer.`}]
     };
-  }catch(e){const reason=e instanceof Error?e.message:'Gemini request failed';console.error('Agent fallback:',reason);
+  }catch(e){const reason=e instanceof Error?e.message:'Gemini request failed';console.error('Agent model call failed:',reason);
+    if(config.isProduction)throw Object.assign(new Error('Gemini is temporarily unavailable. Check the backend API key and free-tier quota, then retry.'),{status:503});
     const publicReason=reason.match(/HTTP (\d+)/)?.[1];
     const f=structuredFallback(question,sources,`Gemini unavailable${publicReason?' (HTTP '+publicReason+')':''}; switched to a non-AI evidence-only fallback.`);
     return {...f,processingMs:Date.now()-start,steps:[...steps,{stage:'Compose',status:'fallback',detail:'Model call failed. Using clearly labeled evidence-only deterministic fallback.'},{stage:'Verify',status:'done',detail:'No unverified external action; human review still required.'}]};

@@ -16,6 +16,7 @@ export const config={
 if(config.isProduction && !config.databaseUrl) throw new Error('Set DATABASE_URL in production.');
 if(config.isProduction && config.clientOrigins.length===0) throw new Error('Set CLIENT_ORIGIN in production.');
 if(config.isProduction && !config.demoMode) throw new Error('Set DEMO_MODE=true for the public synthetic demo.');
+if(config.isProduction && !config.geminiKey) throw new Error('Set GEMINI_API_KEY in production to enable AI-backed answers.');
 // Explicit allowlist: never accidentally select a premium-only Gemini model.
 const freeCandidates=['gemini-2.5-flash-lite','gemini-2.5-flash'];
 if(!freeCandidates.includes(config.geminiModel)) throw new Error(`GEMINI_MODEL must be one of ${freeCandidates.join(', ')}. Verify free-tier eligibility in Google AI Studio.`);

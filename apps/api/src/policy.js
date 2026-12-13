@@ -3,6 +3,7 @@ const VALID_CATEGORIES = ['Operations', 'Sales', 'Customer Success', 'Finance', 
 const HIGH_RISK = /\b(refund|chargeback|payment|bank|salary|payroll|fire|terminate|layoff|contract|legal|lawsuit|security incident|data breach|personal data|customer data|gdpr|credentials|api key|password|delete|revoke access|pricing override|invoice|wire transfer|p1 incident|widespread outage|production outage)\b/i;
 const MEDIUM_RISK = /\b(discount|credit|reimburse|expense|vendor|renewal|deadline|escalat|roadmap|production|incident|onboard|delay|leave request)\b/i;
 const SENSITIVE = /\b(password|api key|secret|token|credential|private key|bank account|card number|ssn|aadhaar)\b/i;
+const DIRECT_ACTION_INTENT = /\b(?:can|may|should)\s+(?:i|we)\s+(?:approve|authorize|authorise|send|share|offer|refund|delete|grant|revoke|purchase|commit|waive|promise|sign|terminate|transfer|give|provide|access)\b|\b(?:need approval|requires approval|request approval)\b/i;
 const CATEGORY_KEYWORDS = [
   ['Security', /security|breach|password|access|token|credential|data|incident|privacy/i],
   ['Finance', /payment|invoice|refund|reimburs|expense|salary|vendor|billing|renewal/i],
@@ -18,6 +19,10 @@ function classifySafety(question, proposedRisk = 'low') {
   const base = HIGH_RISK.test(input) || discountPct>10 ? 'high' : MEDIUM_RISK.test(input) ? 'medium' : 'low';
   const order = {low:0, medium:1, high:2};
   return order[proposedRisk] > order[base] ? proposedRisk : base;
+}
+function requiresHumanReview(question) {
+  const input = String(question || '');
+  return classifySafety(input) === 'high' || DIRECT_ACTION_INTENT.test(input);
 }
 function containsCredential(input) {
   return /(?:AIza[0-9A-Za-z_-]{20,}|sk-[A-Za-z0-9_-]{20,}|-----BEGIN (?:RSA |EC |OPENSSH )?PRIVATE KEY-----|ghp_[A-Za-z0-9]{30,}|xox[baprs]-[A-Za-z0-9-]{15,})/.test(String(input||''));
@@ -67,4 +72,4 @@ function estimateSavings({baselineMinutes = 4, reviewed = 0, reviewSeconds = 0})
   const actualSeconds = Math.max(0, reviewSeconds);
   return { baselineSeconds, actualSeconds, estimatedSavedSeconds: baselineSeconds - actualSeconds };
 }
-module.exports = {VALID_CATEGORIES, HIGH_RISK, SENSITIVE, classifySafety, guessCategory, sanitizeInput, containsCredential, assessEvidence, validateDecision, eligibleForTeamLead, canHumanReview, estimateSavings};
+module.exports = {VALID_CATEGORIES, HIGH_RISK, SENSITIVE, classifySafety, requiresHumanReview, guessCategory, sanitizeInput, containsCredential, assessEvidence, validateDecision, eligibleForTeamLead, canHumanReview, estimateSavings};

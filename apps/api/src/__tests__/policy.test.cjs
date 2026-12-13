@@ -1,6 +1,6 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const {classifySafety,guessCategory,assessEvidence,validateDecision,estimateSavings,sanitizeInput,containsCredential,eligibleForTeamLead,canHumanReview} = require('../policy.js');
+const {classifySafety,requiresHumanReview,guessCategory,assessEvidence,validateDecision,estimateSavings,sanitizeInput,containsCredential,eligibleForTeamLead,canHumanReview} = require('../policy.js');
 test('security override cannot be downgraded by model',()=>assert.equal(classifySafety('Can you share our API key with the vendor?','low'),'high'));
 test('refund action requires higher risk review',()=>assert.equal(classifySafety('Approve this refund','low'),'high'));
 test('ordinary policy question is low risk',()=>assert.equal(classifySafety('How does hybrid work operate?','low'),'low'));
@@ -18,6 +18,8 @@ test('time-saved estimate honestly reports negative results',()=>assert.equal(es
 test('time saved calculation is explicitly modeled',()=>assert.equal(estimateSavings({reviewed:3,reviewSeconds:120}).estimatedSavedSeconds,600));
 test('null characters are removed',()=>assert.equal(sanitizeInput('one\u0000two'), 'onetwo'));
 test('discount above 10 percent is high risk',()=>assert.equal(classifySafety('Can I offer a 22% discount?','low'),'high'));
+test('routine policy questions can receive a direct informational answer',()=>assert.equal(requiresHumanReview('What is the remote work policy?'),false));
+test('specific consequential actions are directed to human review',()=>assert.equal(requiresHumanReview('Can I offer a 7% discount?'),true));
 test('production outage requires high risk oversight',()=>assert.equal(classifySafety('Our production outage affects customers','low'),'high'));
 test('detects common pasted Gemini API key shapes',()=>assert.equal(containsCredential('AIza'+'abc123ABC_abc123ABC_abc123'),true));
 test('ordinary question mentioning API keys without a real secret is allowed',()=>assert.equal(containsCredential('Where should I store an API key?'),false));

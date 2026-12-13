@@ -31,3 +31,9 @@ test('protected workflow routes require a validated demo actor header',async()=>
  assert.equal(response.status,400);
  assert.match((await response.json()).error,/Choose a demo actor/);
 });
+
+test('knowledge answering is also restricted to a validated demo actor',async()=>{
+ const response=await fetch(`${base}/api/knowledge/answer`,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({question:'What is our policy?'})});
+ assert.equal(response.status,400);
+ assert.match((await response.json()).error,/Choose a demo actor/);
+});
