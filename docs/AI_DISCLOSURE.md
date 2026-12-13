@@ -4,11 +4,12 @@
 
 | AI model / tool | Provider | Exact role | Access plan | Calls per submitted question | Estimated tokens per call |
 | --- | --- | --- | --- | --- | --- |
-| `gemini-2.5-flash-lite` (default) | Google Gemini Developer API | Draft the category, policy-backed reply, counterargument, uncertainty and human challenge question | **Gemini API free tier only** | Usually 1 | ~800–3,500 input; ~150–900 output, depending on retrieved passages |
+| `gemini-3.5-flash-lite` (default) | Google Gemini Developer API | Answer retrieved company-knowledge questions and prepare policy-backed decision drafts | **Gemini API free tier only** | Usually 1 | Varies with retrieved passages; output capped by the API request |
+| `gemini-2.5-flash-lite` (optional alternative) | Google Gemini Developer API | Same role, if explicitly selected | Free tier, where available | Usually 1 | Similar, model thinking usage may vary |
 | `gemini-2.5-flash` (optional alternative) | Google Gemini Developer API | Same role, if explicitly selected | Free tier, where available | Usually 1 | Similar, model thinking usage may vary |
 | PostgreSQL full-text search | Local PostgreSQL | Retrieve source evidence | Free/open-source; **not a model** | 1 query per run | None |
 | JavaScript risk/citation validator | Local Node.js | Risk floors, citation-ID validation, policy gates | Free/open-source; **not AI** | Deterministic steps | None |
-| Offline deterministic fallback | Local JavaScript | Show policy excerpts and warning if Gemini key is missing or unavailable | Free; **not an AI model** | No AI calls | 0 |
+| Offline deterministic fallback | Local JavaScript | Local approval-workflow testing without a Gemini key | Free; **not an AI model** | No AI calls | 0 |
 | Seeded demonstration fixtures | Local data | Showcase workflow instantly | Free; **not an AI model** | No AI calls | 0 |
 
 **Challenges:** when an authorized human reviewer challenges an AI response, one additional Gemini call is made (if configured). Document text is limited to the top 6 search excerpts (typically 900 characters each); question text is clipped; generation output is capped. Verify actual per-run usage in `agent_runs` and the **Impact & insights** panel, which reports `usageMetadata` tokens from Gemini responses.

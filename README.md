@@ -16,7 +16,7 @@ The demo is fictional. **Northstar Labs, all employees, questions, policies, app
 - **Frontend:** React 19, TypeScript, Vite, React Router, Recharts, Lucide icons, custom responsive CSS
 - **Backend:** Node.js 20+, Express 4, TypeScript, Zod, server-validated synthetic demo actors
 - **Database:** PostgreSQL 16, native `pg` driver, SQL migration and repeatable seed
-- **AI:** Google Gemini API **free tier only**, default `gemini-2.5-flash-lite`; optional free-tier `gemini-2.5-flash`
+- **AI:** Google Gemini API **free tier only**, default `gemini-3.5-flash-lite`; optional free-tier `gemini-2.5-flash-lite` or `gemini-2.5-flash`
 - **Retrieval:** PostgreSQL `tsvector` / `ts_rank_cd` + deterministic lexical re-ranking. No embeddings or paid vector service.
 - **Documents:** plain text, Markdown, PDF and DOCX parsing
 - **Runtime secrets:** server `.env` only. React never sees the Gemini key.
@@ -137,7 +137,7 @@ The repository's [`render.yaml`](render.yaml) describes two services. The same s
 - Build command: `npm ci --include=dev && npm run build -w apps/api`
 - Start command: `npm run db:init && npm run db:seed && npm run start -w apps/api`
 - Health check: `/health` (does not require PostgreSQL)
-- Environment: `NODE_ENV=production`, `DEMO_MODE=true`, `DATABASE_URL` (Neon pooled URL), `CLIENT_ORIGIN` (exact frontend origin), `GEMINI_API_KEY` (Google AI Studio free-tier key), `GEMINI_MODEL=gemini-2.5-flash-lite`; `DIRECT_DATABASE_URL` is optional.
+- Environment: `NODE_ENV=production`, `DEMO_MODE=true`, `DATABASE_URL` (Neon pooled URL), `CLIENT_ORIGIN` (exact frontend origin), `GEMINI_API_KEY` (Google AI Studio free-tier key), `GEMINI_MODEL=gemini-3.5-flash-lite`; `DIRECT_DATABASE_URL` is optional.
 
 **Frontend Static Site**
 
