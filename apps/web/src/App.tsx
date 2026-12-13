@@ -1,8 +1,9 @@
 import {useState} from 'react';
 import {Navigate,NavLink,Route,Routes,useNavigate} from 'react-router-dom';
 import {Activity,BarChart3,BookOpen,ChevronDown,ClipboardCheck,LayoutDashboard,Menu,MessageSquarePlus,Settings2,Shield,ShieldCheck,Users,X} from 'lucide-react';
-import {useDemoActor} from './lib/demo-actor';
+import {DemoActorProvider,useDemoActor} from './lib/demo-actor';
 import {Avatar,ErrorBanner,Loading} from './components/UI';
+import Landing from './pages/Landing';
 import Overview from './pages/Overview';import Inbox from './pages/Inbox';import Ask from './pages/Ask';import RequestDetail from './pages/RequestDetail';import Knowledge from './pages/Knowledge';import Team from './pages/Team';import Delegation from './pages/Delegation';import Analytics from './pages/Analytics';import ActivityPage from './pages/Activity';import Settings from './pages/Settings';
 function Workspace(){
  const {actor:user,organization,actors,selectActor,selectRole}=useDemoActor();const navigate=useNavigate();const [mobile,setMobile]=useState(false);
@@ -35,4 +36,5 @@ function Workspace(){
   </div>
  </div>;
 }
-export default function App(){const {loading,error}=useDemoActor();if(loading)return <div className="init-loading"><Loading/></div>;if(error)return <main className="demo-start-error"><ErrorBanner message={error}/><button className="btn btn--secondary" onClick={()=>window.location.reload()}>Retry</button></main>;return <Routes><Route path="/app/*" element={<Workspace/>}/><Route path="*" element={<Navigate to="/app" replace/>}/></Routes>;}
+function DemoWorkspace(){const {loading,error}=useDemoActor();if(loading)return <div className="init-loading"><Loading/></div>;if(error)return <main className="demo-start-error"><ErrorBanner message={error}/><button className="btn btn--secondary" onClick={()=>window.location.reload()}>Retry</button></main>;return <Workspace/>;}
+export default function App(){return <Routes><Route path="/" element={<Landing/>}/><Route path="/app/*" element={<DemoActorProvider><DemoWorkspace/></DemoActorProvider>}/><Route path="*" element={<Navigate to="/" replace/>}/></Routes>;}
