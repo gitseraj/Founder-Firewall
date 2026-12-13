@@ -7,6 +7,13 @@
 
 **Competition:** AI Agents for Founders Challenge — HETIC 2026 (Devpost)
 
+## Live demo for judges
+
+- **[Open the hosted demo](https://founder-firewall-2.onrender.com/)** — start at the landing page and select **Explore the live demo**. No account or login is required.
+- [Backend health](https://founder-firewall-1.onrender.com/api/health) — confirms API and database availability; it does not test a live Gemini answer.
+
+The demo is public and uses synthetic people, policies, and requests only. Use the in-app role selector to explore Employee, Team Lead, and Founder experiences. Gemini answers depend on the backend key and provider quota; never submit secrets or real personal/company data.
+
 **Business task:** Reduce the founder's repeated internal policy/approval interruptions. A factual question is answered directly from cited company knowledge; an exception or consequential action becomes a separate decision request for human review. The AI never approves, promises, or acts on a person's behalf.
 
 The demo is fictional. **Northstar Labs, all employees, questions, policies, approval durations, and revenues are synthetic.** Runtime AI calls are clearly labeled separately from seeded cases and offline fallbacks.
@@ -16,26 +23,80 @@ The demo is fictional. **Northstar Labs, all employees, questions, policies, app
 - **Frontend:** React 19, TypeScript, Vite, React Router, Recharts, Lucide icons, custom responsive CSS
 - **Backend:** Node.js 20+, Express 4, TypeScript, Zod, server-validated synthetic demo actors
 - **Database:** PostgreSQL 16, native `pg` driver, SQL migration and repeatable seed
-- **AI:** Google Gemini API **free tier only**, default `gemini-3.5-flash-lite`; optional free-tier `gemini-2.5-flash-lite` or `gemini-2.5-flash`
+- **AI:** Google Gemini API **free tier only**, free-tier `gemini-2.5-flash-lite` or `gemini-2.5-flash`
 - **Retrieval:** PostgreSQL `tsvector` / `ts_rank_cd` + deterministic lexical re-ranking. No embeddings or paid vector service.
 - **Documents:** plain text, Markdown, PDF and DOCX parsing
+- **Hosting:** Render static frontend and Node API, with Neon PostgreSQL as the hosted database
 - **Runtime secrets:** server `.env` only. React never sees the Gemini key.
 - **No Python and no MongoDB.** This is React + Express + Node.js + PostgreSQL (MERN-style with PostgreSQL replacing Mongo).
 
-## What works
+## Features by role
 
-- **Employee:** ask a factual policy question and receive a direct, cited AI answer without creating an approval ticket; explicitly submit a separate decision request when an action or exception needs authorization.
-- **Knowledge answers:** retrieve relevant PostgreSQL document chunks → Gemini free-tier answer using only those sources → server verifies citation IDs → show the answer, source excerpts, and any human-review warning. No evidence means no generated answer.
-- **Decision triage:** deterministic safety check → PostgreSQL document search → Gemini free-tier reasoning → citation-ID validation → risk-aware team-lead / founder routing → human approval queue.
-- **Team lead:** review assigned, low-risk, source-grounded questions for their department (cannot approve higher-risk cases or their own question).
-- **Founder:** handle high-risk, medium-risk or unsupported requests, and override any pending low-risk case; review an original question, grounded policy excerpts, candid uncertainty, evidence references, an alternative view, and a hard question for the human. Challenge Gemini with new context, edit/approve/reject/escalate/request more information.
-- **Decision safeguards:** immutable run revisions; server-side review confirmation; rationale required for high-risk and unsupported decisions; stale run IDs blocked; database-validated demo actor and synthetic-organization checks; internal-only approval (no automatic email, Slack, payment, or contract actions).
-- **Knowledge:** add text, upload PDFs/DOCX/Markdown/TXT, search and view indexed source excerpts, delete knowledge with audit.
-- **FounderFreeDay:** department dependency map, bottleneck counts and manual delegation rules. Approved rules are **advisory**; they can influence a suggested owner but never bypass approval.
-- **Team:** fixed synthetic founder, employee, and team-lead actors; public administration is disabled.
-- **Analytics:** question/status breakdown, actual Gemini call token counts, offline/seed indicators, review time capture, transparent adjustable baseline estimates, CSV export.
-- **Audit:** actor, timestamps, proposed runs, human approval/challenges, document changes, and routing rules.
-- **Accessibility:** responsive UI, labeled form controls, keyboard-focusable actions, reduced-motion support.
+| Area | What judges can explore |
+| --- | --- |
+| **Employee — Ask Firewall** | Get an informational, source-cited answer to a policy question without creating a ticket, or choose **Request a decision** for an action or exception that needs authorization. Consequential answers are clearly marked as not approvals. |
+| **Employee — requests** | Submit a decision request, follow its review status, and see the final reply only after a human has made a decision. |
+| **Team Lead — review queue** | Review assigned, low-risk, source-grounded requests for the lead's department. Leads cannot approve higher-risk requests or their own requests. |
+| **Founder — approval inbox** | Review medium/high-risk or unsupported cases, inspect policy excerpts and uncertainty, challenge the AI draft, and approve, edit, reject, escalate, or request more information. High-risk and unsupported approvals require rationale. |
+| **Knowledge base** | Add text or upload PDF, DOCX, Markdown, and TXT documents; search and inspect indexed source excerpts; delete documents with an audit record. |
+| **FounderFreeDay / delegation** | View department request patterns and bottlenecks, then configure advisory routing rules. A rule can suggest an owner but never bypass human approval. |
+| **Analytics** | Inspect request/status breakdowns, actual Gemini token usage, seeded/offline labels, review-time capture, adjustable baseline estimates, and CSV export. Estimates are labeled as estimates, not measured outcomes. |
+| **Team and audit** | Switch among fixed synthetic Founder, Employee, and Team Lead personas; inspect recorded actors, timestamps, review decisions, challenges, document changes, and routing-rule changes. Public administration is disabled. |
+| **Safety and accessibility** | Deterministic risk floors, validated citations, server-side reviewer permissions, stale-revision protection, responsive layouts, labeled controls, keyboard-focusable actions, and reduced-motion support. No automatic email, Slack, payment, or contract actions exist. |
+
+## System architecture
+
+The application separates two paths: **knowledge questions are answered directly with retrieved evidence**; **requests for actions or exceptions enter a human-controlled review workflow**.
+
+```mermaid
+flowchart TB
+    Visitor["Judge / synthetic team member"] --> Browser["React 19 + TypeScript SPA"]
+    Browser -->|"REST JSON + selected demo actor"| API["Express API · TypeScript · Zod"]
+    API --> Guard["Actor, input, rate-limit, and secret checks"]
+    Guard --> DB[("Neon / PostgreSQL")]
+
+    Upload["Founder or lead uploads text / PDF / DOCX"] --> API
+    API -->|"Parse, chunk, index"| DB
+    DB -->|"Documents + tsvector knowledge chunks"| Search["Organization-scoped PostgreSQL search"]
+
+    Browser -->|"Get an answer or request a decision"| API
+    API --> Search
+    Search -->|"Top matching evidence chunks"| Context["Question + retrieved excerpts"]
+    Context --> Gemini["Google Gemini API"]
+    Gemini --> Verify["Citation verification + deterministic risk guards"]
+    Verify -->|"Factual Q&A: answer + cited excerpts; no ticket"| Browser
+    Verify -->|"Decision request: persist draft and review status"| DB
+
+    DB -->|"Assigned review item"| Human["Authorized Team Lead or Founder"]
+    Human -->|"Approve, edit, reject, escalate, or ask for info"| API
+    API -->|"Recheck role, assignment, risk, latest revision"| DB
+    DB -->|"Final human-reviewed result + audit trail"| Browser
+    DB --> Analytics["Founder overview, bottlenecks, and analytics"]
+    Analytics --> Browser
+```
+
+### Request and data flow
+
+1. **Browser and public demo identity:** the React app serves the landing page and workspace. The role switcher selects a fixed synthetic actor; API calls send that actor ID in `X-Demo-Actor-Id`. This public selector is for demonstration, not authentication.
+2. **API validation:** Express validates the actor against the fixed synthetic organization, validates request shapes with Zod, applies input/secret checks and rate limits, and uses the validated organization ID for database queries. Database and Gemini credentials remain on the server.
+3. **Knowledge ingestion and retrieval:** authorized demo roles add text or supported files. The API extracts text, splits it into bounded overlapping chunks, stores the document and chunks in PostgreSQL, and indexes chunk text with `tsvector`/GIN. At question time, PostgreSQL full-text ranking and deterministic lexical re-ranking select relevant, organization-scoped excerpts. This is RAG without an embedding model or vector database.
+4. **Direct knowledge answer:** if retrieval returns no evidence, the API abstains without calling Gemini. Otherwise, it sends the question and a small set of retrieved excerpts to Gemini with instructions to answer only from those sources. The API checks every returned citation ID against the retrieved IDs; unsupported answers become an abstention. The response includes source excerpts and creates no approval ticket.
+5. **Decision request:** when the user explicitly requests a decision, the API retrieves evidence and asks Gemini to prepare a draft, counterargument, uncertainty, and challenge question. Deterministic rules can raise risk but cannot let the model lower it. Citation checks and routing determine whether a case may be assigned to an authorized department lead or must remain with the founder. Failed production model calls are surfaced rather than recorded as successful AI runs.
+6. **Human review and persistence:** only after decision analysis succeeds does the API persist the request and its versioned `agent_runs` draft. A human reviewer inspects the evidence and records a decision. The API rechecks role, assignment, current revision, risk, and required rationale in a transaction; it then records the decision and audit event. Only the human-reviewed result is released to the employee.
+7. **Analytics:** overview, dependency, and analytics screens query stored requests, reviews, and model usage. Time-saved values use a visible adjustable baseline; they are estimates, not measured productivity outcomes.
+
+### Main components
+
+| Layer | Technology | Responsibility |
+| --- | --- | --- |
+| Frontend | React, TypeScript, Vite, React Router, Recharts, Lucide, responsive CSS | Landing page, role-specific workspace, knowledge Q&A, inbox, review screens, admin tools, and analytics |
+| API | Node.js, Express, TypeScript, Zod | HTTP endpoints, demo-actor validation, rate limits, workflow rules, document ingestion, and Gemini calls |
+| Data | PostgreSQL, native `pg` driver, SQL schema/setup/seed scripts | Synthetic users, documents/chunks, requests, agent revisions, decisions, delegation rules, and audit events |
+| Retrieval | PostgreSQL `tsvector`, `ts_rank_cd`, lexical scoring | Low-cost, organization-scoped retrieval; no embeddings or vector service |
+| AI | Google Gemini Developer API | Source-grounded factual answers and decision-preparation drafts; never an autonomous approver |
+| Hosting | Render + Neon | Separate static frontend and Node API, with hosted PostgreSQL. Provider credentials are configured only in backend environment settings. |
+
+The deployment uses a static React frontend, a separate Express API, PostgreSQL, and the Gemini API. See [`render.yaml`](render.yaml) for the service blueprint and [the SVG diagram](architecture/architecture.svg) for a visual summary.
 
 ## Get started (local, free)
 
